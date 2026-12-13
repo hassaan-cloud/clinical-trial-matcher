@@ -224,3 +224,40 @@ noticeable but acceptable for an interactive app that already shows a
 spinner during eligibility checking (which takes much longer, since it's
 making sequential LLM calls); it would matter more at a larger collection
 size or a stricter latency budget.
+
+## Step 5 — eligibility check end-to-end (real Gemini calls)
+
+Ran `eval/eligibility_smoke.py`: the real eligibility checker (Gemini,
+`gemini-3.5-flash-lite`) against the actual top-20 retrieved trials for 5
+representative cases (`diabetes_easy_01`, `breastcancer_tricky_01`,
+`asthma_easy_01`, `diabetes_edge_03` and `breastcancer_edge_03` — the two
+multi-match edge cases — chosen to span all 3 conditions, both difficulty
+extremes, and both answer-key shapes). 100 trials × 1 call each (all rules
+for a trial are judged in a single call, per the Phase 3 design).
+
+**Result: 99/100 calls succeeded, 1,537 individual rule verdicts collected,
+zero Pydantic schema-validation failures.** Every successful call means its
+JSON parsed and validated against `TrialEligibilityResult` — an exception
+would have surfaced as a logged failure, and none did except the one
+below. The 1 failure was a transient `503 UNAVAILABLE` ("high demand") on
+a single trial, after exhausting the existing 3-retry/5s-backoff logic in
+`llm_provider.py` — not a rate-limit (`429`), and not treated as the
+stop-on-rate-limit condition; it's exactly the kind of individual failure
+this script is designed to log and continue past rather than crash on.
+
+**No cross-condition retrieval contamination.** None of the 5 cases'
+top-20 candidates included a trial from a different condition category
+than the patient's own — a sign Step 4's retrieval is discriminating well
+between the three conditions at this corpus size.
+
+**Spot-checked a non-expected candidate for false positives**
+(`breastcancer_edge_03`'s patient — stage II HER2-positive — against
+`NCT06450314`, a trial requiring "locally advanced inoperable or
+metastatic" disease). The core disqualifying rule correctly came back
+**NOT_MET** ("the patient has stage II breast cancer, which is not locally
+advanced inoperable or metastatic"), while every rule the sparse patient
+profile genuinely doesn't address (ECOG status, lab values, pregnancy
+test, prior therapies, etc.) correctly came back **UNKNOWN** rather than
+being hallucinated as MET. This is the behavior the Phase 3 system prompt
+asks for, and it held up under a real, less-curated retrieval pool (not
+just the hand-picked example used when building the checker originally).

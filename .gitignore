@@ -18,3 +18,6 @@ data/*.csv
 # Editors
 .vscode/
 .idea/
+
+# Claude Code session artifacts
+.claude/
