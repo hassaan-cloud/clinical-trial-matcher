@@ -1,17 +1,25 @@
 # Evaluation Results
 
-Retrieval quality (recall@5 / recall@20) on the 30 hand-authored cases in
-`eval/test_cases.json`, measured with `eval/run_eval.py`. Each row is one
-change, run in isolation, so the delta is attributable to that change alone.
+Retrieval quality (recall@5 / recall@20 / recall@50) on the 30 hand-authored
+cases in `eval/test_cases.json`, measured with `eval/run_eval.py`. Each row
+is one change, run in isolation, so the delta is attributable to that
+change alone. recall@50 was added starting at Step 1a; earlier rows weren't
+re-run for it since that code no longer exists (reverted).
 
-| Step | Change | recall@5 | recall@20 | easy @5 / @20 | tricky @5 / @20 | edge @5 / @20 |
-|---|---|---|---|---|---|---|
-| 0 | Baseline (semantic search only, no hard filter) | 0.200 | 0.333 | 0.300 / 0.300 | 0.100 / 0.300 | 0.200 / 0.400 |
-| 1 | Hard-filter by patient age/sex **before** vector search (Chroma `where` on numeric `minimum_age_years`/`maximum_age_years` + `sex`) | 0.233 | 0.400 | 0.300 / 0.400 | 0.200 / 0.300 | 0.200 / 0.500 |
-| 1a | *(answer-key fix, not a code change)* Added 3 verified extra matches to `diabetes_easy_02`'s expected IDs (`NCT07760883`, `NCT06972732`, `NCT07093476`) — these were disqualifying competitors in the Step 1 diagnosis, confirmed genuinely eligible on inspection | 0.258 | 0.425 | 0.375 / 0.475 | 0.200 / 0.300 | 0.200 / 0.500 |
-| 2 | ❌ **REVERTED.** One inclusion-rule chunk per bullet, scored by best chunk alone | 0.183 | 0.308 | 0.300 / 0.325 | 0.000 / 0.100 | 0.250 / 0.500 |
-| 2b | ❌ **REVERTED.** Contextual section-chunks (title+conditions prefix, token-budget-sized groups of rules) + weighted 50/50 summary/chunk scoring | 0.242 | 0.417 | 0.325 / 0.450 | 0.200 / 0.300 | 0.200 / 0.500 |
-| 3 | ❌ **REVERTED.** Hybrid search: BM25 keyword index + embeddings, combined with Reciprocal Rank Fusion (k=60) | 0.200 | 0.358 | 0.200 / 0.475 | 0.100 / 0.200 | 0.300 / 0.400 |
+> **Noise floor:** with 30 cases, one case flipping is worth exactly
+> 1/30 ≈ 0.033 of the mean. A difference under ~0.07 (about two cases) is
+> close to what you'd expect from measurement noise alone, not necessarily
+> a real effect — treat single-step deltas below that as inconclusive
+> rather than reading too much into them.
+
+| Step | Change | recall@5 | recall@20 | recall@50 | easy @5/@20/@50 | tricky @5/@20/@50 | edge @5/@20/@50 |
+|---|---|---|---|---|---|---|---|
+| 0 | Baseline (semantic search only, no hard filter) | 0.200 | 0.333 | — | 0.300/0.300/— | 0.100/0.300/— | 0.200/0.400/— |
+| 1 | Hard-filter by patient age/sex **before** vector search (Chroma `where` on numeric `minimum_age_years`/`maximum_age_years` + `sex`) | 0.233 | 0.400 | — | 0.300/0.400/— | 0.200/0.300/— | 0.200/0.500/— |
+| 1a | *(answer-key fix, not a code change)* Added 3 verified extra matches to `diabetes_easy_02`'s expected IDs (`NCT07760883`, `NCT06972732`, `NCT07093476`) — these were disqualifying competitors in the Step 1 diagnosis, confirmed genuinely eligible on inspection | 0.258 | 0.425 | **0.592** | 0.375/0.475/0.675 | 0.200/0.300/0.400 | 0.200/0.500/0.700 |
+| 2 | ❌ **REVERTED.** One inclusion-rule chunk per bullet, scored by best chunk alone | 0.183 | 0.308 | — | 0.300/0.325/— | 0.000/0.100/— | 0.250/0.500/— |
+| 2b | ❌ **REVERTED.** Contextual section-chunks (title+conditions prefix, token-budget-sized groups of rules) + weighted 50/50 summary/chunk scoring | 0.242 | 0.417 | — | 0.325/0.450/— | 0.200/0.300/— | 0.200/0.500/— |
+| 3 | ❌ **REVERTED.** Hybrid search: BM25 keyword index + embeddings, combined with Reciprocal Rank Fusion (k=60) | 0.200 | 0.358 | — | 0.200/0.475/— | 0.100/0.200/— | 0.300/0.400/— |
 
 ## Step 1 notes
 
@@ -151,3 +159,16 @@ deleted; `rank-bm25` removed from `requirements.txt`. Moving to Step 4
 tune RRF further — a cross-encoder scores the full patient-trial pair
 directly rather than fusing two independent rankings, so it doesn't inherit
 this particular failure mode.
+
+## The recall@50 ceiling
+
+Added `recall@50` to `eval/run_eval.py` (same `recall_at_k`, `k=50`) and
+recorded it for Step 1a: **0.592**. This is the hard ceiling for Step 4 — a
+re-ranker that only reorders the top 50 retrieved candidates can never
+recover an expected trial that retrieval didn't surface in its top 50 at
+all. Concretely, `diabetes_tricky_01` and `diabetes_edge_03` are missing
+entirely even at @50 (`NCT07164495`, `NCT04880005`/`NCT07042399`) — no
+amount of re-ranking fixes those two; only better *retrieval* would. A
+cross-encoder's job in Step 4 is to move correct trials that are
+*somewhere in the top 50* up into the top 5/20, not to find trials outside
+it.

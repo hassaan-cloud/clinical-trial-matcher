@@ -1,7 +1,8 @@
 """
 Evaluates retrieval quality: for each test patient case, checks whether the
-known-correct trial IDs show up in the top 5 / top 20 search results, and
-reports recall@5 and recall@20 averaged across all cases (and per difficulty).
+known-correct trial IDs show up in the top 5 / top 20 / top 50 search
+results, and reports recall@5, recall@20, recall@50 averaged across all
+cases (and per difficulty).
 
 Usage:
     uv run python eval/run_eval.py                      # uses eval/test_cases.json
@@ -64,8 +65,10 @@ def run_eval(cases_path: Path) -> None:
 
     recalls_at_5 = []
     recalls_at_20 = []
+    recalls_at_50 = []
     by_difficulty_r5 = defaultdict(list)
     by_difficulty_r20 = defaultdict(list)
+    by_difficulty_r50 = defaultdict(list)
 
     print(f"Running {len(test_file.cases)} test case(s) from {cases_path}\n")
 
@@ -76,7 +79,7 @@ def run_eval(cases_path: Path) -> None:
 
         retrieved = search_trials(
             case.patient.to_search_text(),
-            n_results=20,
+            n_results=50,
             patient_age=case.patient.age,
             patient_sex=case.patient.sex,
         )
@@ -84,20 +87,24 @@ def run_eval(cases_path: Path) -> None:
 
         r5 = recall_at_k(case.expected_trial_ids, retrieved_ids, k=5)
         r20 = recall_at_k(case.expected_trial_ids, retrieved_ids, k=20)
+        r50 = recall_at_k(case.expected_trial_ids, retrieved_ids, k=50)
         recalls_at_5.append(r5)
         recalls_at_20.append(r20)
+        recalls_at_50.append(r50)
         if case.difficulty:
             by_difficulty_r5[case.difficulty].append(r5)
             by_difficulty_r20[case.difficulty].append(r20)
+            by_difficulty_r50[case.difficulty].append(r50)
 
         tag = f" ({case.difficulty})" if case.difficulty else ""
-        print(f"[{case.id}]{tag} recall@5={r5:.2f}  recall@20={r20:.2f}")
-        missed = set(case.expected_trial_ids) - set(retrieved_ids[:20])
+        print(f"[{case.id}]{tag} recall@5={r5:.2f}  recall@20={r20:.2f}  recall@50={r50:.2f}")
+        missed = set(case.expected_trial_ids) - set(retrieved_ids[:50])
         if missed:
-            print(f"    missed entirely from top 20: {sorted(missed)}")
+            print(f"    missed entirely from top 50: {sorted(missed)}")
 
     print(f"\nMean recall@5:  {_mean(recalls_at_5):.3f}")
     print(f"Mean recall@20: {_mean(recalls_at_20):.3f}")
+    print(f"Mean recall@50: {_mean(recalls_at_50):.3f}")
 
     if by_difficulty_r5:
         print("\nBy difficulty:")
@@ -108,7 +115,8 @@ def run_eval(cases_path: Path) -> None:
             print(
                 f"  {difficulty:<7} (n={n:>2})  "
                 f"recall@5={_mean(by_difficulty_r5[difficulty]):.3f}  "
-                f"recall@20={_mean(by_difficulty_r20[difficulty]):.3f}"
+                f"recall@20={_mean(by_difficulty_r20[difficulty]):.3f}  "
+                f"recall@50={_mean(by_difficulty_r50[difficulty]):.3f}"
             )
 
 
