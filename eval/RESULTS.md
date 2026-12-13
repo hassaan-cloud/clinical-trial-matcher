@@ -11,6 +11,7 @@ change, run in isolation, so the delta is attributable to that change alone.
 | 1a | *(answer-key fix, not a code change)* Added 3 verified extra matches to `diabetes_easy_02`'s expected IDs (`NCT07760883`, `NCT06972732`, `NCT07093476`) — these were disqualifying competitors in the Step 1 diagnosis, confirmed genuinely eligible on inspection | 0.258 | 0.425 | 0.375 / 0.475 | 0.200 / 0.300 | 0.200 / 0.500 |
 | 2 | ❌ **REVERTED.** One inclusion-rule chunk per bullet, scored by best chunk alone | 0.183 | 0.308 | 0.300 / 0.325 | 0.000 / 0.100 | 0.250 / 0.500 |
 | 2b | ❌ **REVERTED.** Contextual section-chunks (title+conditions prefix, token-budget-sized groups of rules) + weighted 50/50 summary/chunk scoring | 0.242 | 0.417 | 0.325 / 0.450 | 0.200 / 0.300 | 0.200 / 0.500 |
+| 3 | ❌ **REVERTED.** Hybrid search: BM25 keyword index + embeddings, combined with Reciprocal Rank Fusion (k=60) | 0.200 | 0.358 | 0.200 / 0.475 | 0.100 / 0.200 | 0.300 / 0.400 |
 
 ## Step 1 notes
 
@@ -111,3 +112,42 @@ build time given it doesn't clear the bar you set (beat 1a on recall@20).
 **Reverted:** `build_index.py` and `search_trials.py` restored to the Step 1a
 commit; index rebuilt back to 3,703 trial-summary-only chunks. Moving to
 Step 3 (BM25 + reciprocal rank fusion).
+
+## Step 3 notes — failed experiment, reverted
+
+**What changed:** added `bm25_search.py`, an in-memory BM25 (Okapi) keyword
+index over the same trial text used for embeddings (title + summary +
+conditions), tokenized with a simple lowercase word regex. `search_trials()`
+pulled a pool of ~60 candidates from each of the embedding ranking and the
+BM25 ranking, then combined them with Reciprocal Rank Fusion (`score =
+1/(k+rank)` summed across whichever ranking(s) a trial appears in, `k=60`,
+the standard RRF default). No index/build change — `build_index.py` was
+untouched.
+
+**Result: regression, reverted.** recall@5 0.258 → 0.200 (-0.058), recall@20
+0.425 → 0.358 (-0.067) — recall@20 exceeds the 0.05 stop threshold. `easy`
+cases took the biggest hit (0.375/0.475 → 0.200/0.475): several cases that
+were clean recall@5=1.00 hits dropped to recall@5=0.00 while staying in the
+top 20, meaning fusion demoted them from top-5 into the 6-20 range rather
+than losing them outright.
+
+**Diagnosis:** verified directly on `asthma_easy_01`. The embedding alone
+ranked the correct trial (`NCT04578171`) **#3** — a strong, confident match.
+BM25 alone ranked the same trial **#53** of 3,703 — barely inside the fusion
+pool. RRF scored it `1/(60+3) + 1/(60+53) ≈ 0.0247`, but several *other*
+trials that are only moderately good on **both** signals (e.g. embedding
+rank ~10, BM25 rank ~15) score `1/70 + 1/75 ≈ 0.0276` — beating a trial that
+is genuinely excellent on one signal. This is RRF's known failure mode when
+one ranker is much more precise than the other: BM25 on short clinical-trial
+text is noisy here, since common disease-name terms ("asthma," "severe,"
+"diagnosed") are shared across hundreds of trials and don't discriminate
+well, so BM25's ranking disagrees with the embedding's good judgment more
+often than it agrees — and naive rank-position fusion averages the strong
+embedding signal down rather than reinforcing it.
+
+**Reverted:** `search_trials.py` restored to the Step 1a commit; `bm25_search.py`
+deleted; `rank-bm25` removed from `requirements.txt`. Moving to Step 4
+(cross-encoder re-ranking on top of Step 1a retrieval) instead of trying to
+tune RRF further — a cross-encoder scores the full patient-trial pair
+directly rather than fusing two independent rankings, so it doesn't inherit
+this particular failure mode.
