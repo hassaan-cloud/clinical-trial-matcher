@@ -34,7 +34,10 @@
         "notes": "Overweight (BMI 29), willing and consents to participate, no history of pancreatitis, no arrhythmia, no thyroid disease, normal organ function, no recent diabetic complications."
       },
       "expected_trial_ids": [
-        "NCT06461377"
+        "NCT06461377",
+        "NCT07760883",
+        "NCT06972732",
+        "NCT07093476"
       ]
     },
     {

@@ -34,19 +34,49 @@ def _get_collection():
     return _collection
 
 
-def search_trials(patient_description: str, n_results: int = 20) -> list[dict]:
+def _build_where_filter(patient_age: int | None, patient_sex: str | None) -> dict | None:
+    """
+    Builds a Chroma metadata filter that excludes trials whose stated age
+    range or sex restriction rules the patient out, so the vector search
+    itself never has to consider (and potentially rank highly) a trial the
+    patient can't actually enroll in.
+    """
+    clauses = []
+    if patient_age is not None:
+        clauses.append({"minimum_age_years": {"$lte": float(patient_age)}})
+        clauses.append({"maximum_age_years": {"$gte": float(patient_age)}})
+    if patient_sex is not None:
+        clauses.append({"sex": {"$in": ["ALL", patient_sex.upper()]}})
+
+    if not clauses:
+        return None
+    return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+
+
+def search_trials(
+    patient_description: str,
+    n_results: int = 20,
+    patient_age: int | None = None,
+    patient_sex: str | None = None,
+) -> list[dict]:
     """
     Embed the patient description and return the n_results closest trials,
     each as a dict with nct_id, title, metadata, and similarity distance.
+
+    If patient_age/patient_sex are given, trials whose stated eligibility
+    rules them out are excluded before the vector search ranks anything —
+    a hard filter applied at the database level rather than after the fact.
     """
     model = _get_model()
     collection = _get_collection()
 
     query_embedding = model.encode([patient_description]).tolist()
+    where = _build_where_filter(patient_age, patient_sex)
 
     results = collection.query(
         query_embeddings=query_embedding,
         n_results=n_results,
+        where=where,
         include=["documents", "metadatas", "distances"],
     )
 

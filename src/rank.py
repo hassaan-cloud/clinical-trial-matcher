@@ -72,7 +72,12 @@ def rank_trials_for_patient(patient: Patient, n_results: int = 20, top_n: int = 
     -> score -> sort. Returns the top_n best matches (disqualified trials
     are sorted last, but still returned if there's nothing else to show).
     """
-    candidates = search_trials(patient.to_search_text(), n_results=n_results)
+    candidates = search_trials(
+        patient.to_search_text(),
+        n_results=n_results,
+        patient_age=patient.age,
+        patient_sex=patient.sex,
+    )
 
     full_trials = [_get_trial_by_id(c["nct_id"]) for c in candidates]
     eligible_for_check = [t for t in full_trials if passes_hard_filter(t, patient)][

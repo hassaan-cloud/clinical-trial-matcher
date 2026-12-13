@@ -74,7 +74,12 @@ def run_eval(cases_path: Path) -> None:
             print(f"[{case.id}] skipped: empty expected_trial_ids would always score recall=0.0")
             continue
 
-        retrieved = search_trials(case.patient.to_search_text(), n_results=20)
+        retrieved = search_trials(
+            case.patient.to_search_text(),
+            n_results=20,
+            patient_age=case.patient.age,
+            patient_sex=case.patient.sex,
+        )
         retrieved_ids = [r["nct_id"] for r in retrieved]
 
         r5 = recall_at_k(case.expected_trial_ids, retrieved_ids, k=5)

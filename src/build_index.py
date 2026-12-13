@@ -10,6 +10,13 @@ from pathlib import Path
 import chromadb
 from sentence_transformers import SentenceTransformer
 
+from age_utils import parse_age_to_years
+
+# Sentinel bounds for trials with no stated minimum/maximum age, so Chroma's
+# numeric $gte/$lte filters can treat "unbounded" uniformly instead of null.
+NO_MIN_AGE = 0.0
+NO_MAX_AGE = 150.0
+
 DATA_PATH = Path(__file__).parent.parent / "data" / "trials.json"
 CHROMA_PATH = Path(__file__).parent.parent / "chroma_db"
 COLLECTION_NAME = "trials"
@@ -29,12 +36,18 @@ def trial_to_text(trial: dict) -> str:
 
 def trial_metadata(trial: dict) -> dict:
     """Chroma metadata values must be str/int/float/bool (no lists/None), so we flatten here."""
+    min_age_years = parse_age_to_years(trial.get("minimum_age"))
+    max_age_years = parse_age_to_years(trial.get("maximum_age"))
     return {
         "title": trial.get("title") or "",
         "conditions": ", ".join(trial.get("conditions") or []),
         "minimum_age": trial.get("minimum_age") or "",
         "maximum_age": trial.get("maximum_age") or "",
-        "sex": trial.get("sex") or "",
+        # Numeric, sentinel-bounded copies so Chroma's where filter can do
+        # age-range comparisons directly (see search_trials.py).
+        "minimum_age_years": min_age_years if min_age_years is not None else NO_MIN_AGE,
+        "maximum_age_years": max_age_years if max_age_years is not None else NO_MAX_AGE,
+        "sex": (trial.get("sex") or "ALL").upper(),
         "healthy_volunteers": bool(trial.get("healthy_volunteers")),
         "overall_status": trial.get("overall_status") or "",
     }
