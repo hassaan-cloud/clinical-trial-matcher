@@ -1,0 +1,7 @@
+requests
+chromadb
+sentence-transformers
+anthropic
+streamlit
+pydantic
+python-dotenv

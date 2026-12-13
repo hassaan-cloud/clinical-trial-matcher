@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Vector DB / local data
+chroma_db/
+data/*.json
+data/*.csv
+!data/.gitkeep
+
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
