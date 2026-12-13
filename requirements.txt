@@ -2,6 +2,7 @@ requests
 chromadb
 sentence-transformers
 anthropic
+google-genai
 streamlit
 pydantic
 python-dotenv
