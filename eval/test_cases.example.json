@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "example_001",
+      "patient": {
+        "age": 55,
+        "sex": "female",
+        "conditions": ["type 2 diabetes"],
+        "medications": ["metformin"],
+        "notes": "Not pregnant, no history of pancreatitis"
+      },
+      "expected_trial_ids": ["NCT07760883", "NCT03878706"]
+    }
+  ]
+}
