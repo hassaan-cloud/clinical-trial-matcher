@@ -10,6 +10,7 @@ change, run in isolation, so the delta is attributable to that change alone.
 | 1 | Hard-filter by patient age/sex **before** vector search (Chroma `where` on numeric `minimum_age_years`/`maximum_age_years` + `sex`) | 0.233 | 0.400 | 0.300 / 0.400 | 0.200 / 0.300 | 0.200 / 0.500 |
 | 1a | *(answer-key fix, not a code change)* Added 3 verified extra matches to `diabetes_easy_02`'s expected IDs (`NCT07760883`, `NCT06972732`, `NCT07093476`) — these were disqualifying competitors in the Step 1 diagnosis, confirmed genuinely eligible on inspection | 0.258 | 0.425 | 0.375 / 0.475 | 0.200 / 0.300 | 0.200 / 0.500 |
 | 2 | ❌ **REVERTED.** One inclusion-rule chunk per bullet, scored by best chunk alone | 0.183 | 0.308 | 0.300 / 0.325 | 0.000 / 0.100 | 0.250 / 0.500 |
+| 2b | ❌ **REVERTED.** Contextual section-chunks (title+conditions prefix, token-budget-sized groups of rules) + weighted 50/50 summary/chunk scoring | 0.242 | 0.417 | 0.325 / 0.450 | 0.200 / 0.300 | 0.200 / 0.500 |
 
 ## Step 1 notes
 
@@ -70,3 +71,43 @@ that trial is.
 commit (`87abae5`); index rebuilt back to 3,703 trial-summary-only chunks.
 Per your direction, not pursuing the "filter boilerplate rules" fix — moving
 to Step 2b (contextual section-chunks + weighted scoring) instead.
+
+## Step 2b notes — close, but didn't beat 1a, reverted
+
+**What changed:** fixed the two root causes from Step 2. (1) **Checked for
+truncation first**: `all-MiniLM-L6-v2` truncates at 256 tokens (verified —
+the longest trial's full eligibility text is ~4,649 tokens), so each chunk
+is now sized against the real tokenizer to a ~220-token budget, grouping
+*several* inclusion rules per chunk instead of one bullet per chunk — this
+alone directly targets the "generic short bullet" problem since chunks are
+now full sections, not single boilerplate lines. (2) Every chunk is prefixed
+with `"{title}\nConditions: {conditions}\n"` so even a short rules group
+carries which disease/trial it belongs to. (3) **Scoring changed from
+best-chunk-alone to a weighted combination**: each trial is queried in two
+independent pools (summary-only, inclusion-chunk-only) and scored as
+`0.5 * summary_distance + 0.5 * best_chunk_distance` (falling back to
+whichever signal is present if only one pool has a hit for that trial).
+Index size: 3,703 → 12,038 chunks (3,703 summaries + 8,335 inclusion
+chunks) — much smaller growth than Step 2's 37,411, since rules are grouped
+rather than one-per-chunk.
+
+**Result: marginally worse than 1a, reverted per your stop rule.**
+recall@5 0.258 → 0.242 (-0.016), recall@20 0.425 → 0.417 (-0.008). Not a
+"big drop" (both well under the 0.05 threshold), but it doesn't beat 1a, so
+per your instruction this gets reverted rather than kept as a wash.
+
+**Read:** the contextual-chunk design clearly fixed the Step 2 failure mode —
+`tricky` cases recovered fully (0.000/0.100 → 0.200/0.300, back to 1a's
+level) and no category shows the sharp collapse Step 2 caused. But the
+summary-only Step 1a signal turns out to already be about as good as this
+chunk-augmented version for this test set; the chunk signal adds a little
+noise in a few `easy`/`edge` cases that outweighs its gains elsewhere
+(`diabetes_easy_02` and `diabetes_easy_04` improved, but `breastcancer_edge_02`
+flipped from a hit to a miss). On a 30-case eval, swings of ~1-2 cases move
+the mean by exactly this much, so this is closer to "no significant
+difference" than "worse" — not worth the added indexing complexity and
+build time given it doesn't clear the bar you set (beat 1a on recall@20).
+
+**Reverted:** `build_index.py` and `search_trials.py` restored to the Step 1a
+commit; index rebuilt back to 3,703 trial-summary-only chunks. Moving to
+Step 3 (BM25 + reciprocal rank fusion).
