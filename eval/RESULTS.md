@@ -20,6 +20,8 @@ re-run for it since that code no longer exists (reverted).
 | 2 | ❌ **REVERTED.** One inclusion-rule chunk per bullet, scored by best chunk alone | 0.183 | 0.308 | — | 0.300/0.325/— | 0.000/0.100/— | 0.250/0.500/— |
 | 2b | ❌ **REVERTED.** Contextual section-chunks (title+conditions prefix, token-budget-sized groups of rules) + weighted 50/50 summary/chunk scoring | 0.242 | 0.417 | — | 0.325/0.450/— | 0.200/0.300/— | 0.200/0.500/— |
 | 3 | ❌ **REVERTED.** Hybrid search: BM25 keyword index + embeddings, combined with Reciprocal Rank Fusion (k=60) | 0.200 | 0.358 | — | 0.200/0.475/— | 0.100/0.200/— | 0.300/0.400/— |
+| 4 (try 1) | ❌ **REJECTED.** Cross-encoder re-rank of top 50, `cross-encoder/ms-marco-MiniLM-L6-v2` (general-purpose, MS MARCO web-search-trained) | 0.150 | 0.325 | 0.592 | 0.100/0.175/0.675 | 0.100/0.300/0.400 | 0.250/0.500/0.700 |
+| 4 (try 2) | ✅ **KEPT.** Cross-encoder re-rank of top 50, `ncbi/MedCPT-Cross-Encoder` (biomedical, PubMed-query-trained) | **0.342** | **0.450** | 0.592 | 0.425/0.550/0.675 | 0.200/0.300/0.400 | 0.400/0.500/0.700 |
 
 ## Step 1 notes
 
@@ -172,3 +174,53 @@ amount of re-ranking fixes those two; only better *retrieval* would. A
 cross-encoder's job in Step 4 is to move correct trials that are
 *somewhere in the top 50* up into the top 5/20, not to find trials outside
 it.
+
+## Step 4 notes — cross-encoder re-ranking, MedCPT kept
+
+**What changed:** `search_trials()` now always retrieves a pool of (at
+least) 50 candidates by embedding similarity, then re-scores every
+`(patient_text, trial_text)` pair with a cross-encoder and re-sorts
+best-first before truncating to the caller's requested `n_results`. A
+cross-encoder reads the query and candidate *together* in one forward pass
+(instead of comparing two independently-computed vectors), which is why
+it's only run on a small pool rather than the whole collection.
+
+**Try 1 — `cross-encoder/ms-marco-MiniLM-L6-v2` (general-purpose):
+rejected.** This model is trained on MS MARCO, a web-search query/passage
+dataset — good at general "does this passage answer this question"
+judgments, not clinical-trial-specific ones. recall@5 0.258 → 0.150
+(-0.108), recall@20 0.425 → 0.325 (-0.100) — both well past the 0.05
+threshold. It actively hurt: it was confidently reordering a pool that
+embeddings had already ranked reasonably, using signals tuned for a
+different domain (news/web Q&A), not clinical eligibility language.
+
+**Try 2 — `ncbi/MedCPT-Cross-Encoder` (biomedical, trained by NCBI on
+real PubMed query-article relevance pairs): kept.** This is the first step
+in this whole exercise to **beat the Step 1a baseline outright**:
+recall@5 0.258 → 0.342 (+0.084 — above the ~0.07 noise floor, a real
+improvement), recall@20 0.425 → 0.450 (+0.025 — within the noise floor,
+so directionally positive but not conclusively proven on this eval set).
+recall@50 is unchanged at 0.592 (expected — re-ranking only reorders the
+same pool it's given, it can't add candidates retrieval never surfaced).
+
+**Read:** a cross-encoder trained on domain-appropriate text (biomedical
+query/document relevance) clearly outperforms one trained on general web
+search, on this task. The gap between the two tries (recall@5 0.150 vs.
+0.342) is itself informative: cross-encoder re-ranking is not a free
+win — it directly inherits whatever bias the pretraining data taught the
+model about what constitutes a "relevant passage," so model choice matters
+far more here than it would for raw embedding similarity. Of the 30 cases,
+recall@20 (0.450) is still well short of the recall@50 ceiling (0.592),
+meaning there's real headroom this re-ranker hasn't closed — the remaining
+gap is cases where even MedCPT's judgment doesn't surface the correct
+trial above rank 20 despite it being in the top 50 somewhere.
+
+**Added latency per search:** measured on this machine (CPU-only, M2),
+repeated query, warmed-up models. Embedding retrieval alone is ~1.4 ms
+(ChromaDB is extremely fast at this collection size — 3,703 trials).
+Cross-encoder re-ranking of a 50-candidate pool adds **~1.5 seconds**
+per search — by far the dominant cost of the whole pipeline. This is
+noticeable but acceptable for an interactive app that already shows a
+spinner during eligibility checking (which takes much longer, since it's
+making sequential LLM calls); it would matter more at a larger collection
+size or a stricter latency budget.
