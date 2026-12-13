@@ -1,0 +1,526 @@
+{
+  "cases": [
+    {
+      "id": "diabetes_easy_01",
+      "difficulty": "easy",
+      "patient": {
+        "age": 52,
+        "sex": "female",
+        "conditions": [
+          "obesity",
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "semaglutide"
+        ],
+        "notes": "Able to attend baseline and follow-up eye exams as part of routine care."
+      },
+      "expected_trial_ids": [
+        "NCT07924618"
+      ]
+    },
+    {
+      "id": "diabetes_easy_02",
+      "difficulty": "easy",
+      "patient": {
+        "age": 58,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Overweight (BMI 29), willing and consents to participate, no history of pancreatitis, no arrhythmia, no thyroid disease, normal organ function, no recent diabetic complications."
+      },
+      "expected_trial_ids": [
+        "NCT06461377"
+      ]
+    },
+    {
+      "id": "diabetes_easy_03",
+      "difficulty": "easy",
+      "patient": {
+        "age": 55,
+        "sex": "female",
+        "conditions": [
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Diagnosed 2 years ago, sedentary lifestyle with less than 60 minutes of exercise per week, BMI 27, walks independently without assistance, no serious heart, neurological, or joint conditions, willing to consent."
+      },
+      "expected_trial_ids": [
+        "NCT07583355"
+      ]
+    },
+    {
+      "id": "diabetes_easy_04",
+      "difficulty": "easy",
+      "patient": {
+        "age": 64,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes",
+          "diabetic kidney disease"
+        ],
+        "medications": [
+          "metformin",
+          "lisinopril"
+        ],
+        "notes": "BMI 31, eGFR 45 with elevated urine albumin, on stable diabetes medications for the past year, fluent in Danish, not vegan, no cancer, no bowel or celiac disease, has access to a smartphone and home internet."
+      },
+      "expected_trial_ids": [
+        "NCT07485075"
+      ]
+    },
+    {
+      "id": "diabetes_tricky_01",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 60,
+        "sex": "female",
+        "conditions": [
+          "high blood sugar for over six years"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Walks around the block every morning without a cane or walker, no open sores on her feet, thinks clearly and remembers things fine, no major foot problems."
+      },
+      "expected_trial_ids": [
+        "NCT07164495"
+      ]
+    },
+    {
+      "id": "diabetes_tricky_02",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 45,
+        "sex": "male",
+        "conditions": [
+          "carrying extra weight",
+          "trouble with blood sugar"
+        ],
+        "medications": [],
+        "notes": "Member of a Bedouin community in the Negev, agrees to take part in the study, no other major chronic illnesses, able to give consent himself."
+      },
+      "expected_trial_ids": [
+        "NCT06575465"
+      ]
+    },
+    {
+      "id": "diabetes_tricky_03",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 42,
+        "sex": "female",
+        "conditions": [
+          "elevated blood sugar her doctor's been treating for years"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Lives way out in the countryside, far from any city. Goes to her regular family doctor's clinic, which recently signed her up for a special outreach health program for her condition. Can sign consent forms on her own tablet. Not part of any other research study."
+      },
+      "expected_trial_ids": [
+        "NCT07990086"
+      ]
+    },
+    {
+      "id": "diabetes_edge_01",
+      "difficulty": "edge",
+      "patient": {
+        "age": 60,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "insulin",
+          "metformin"
+        ],
+        "notes": "Followed regularly by an endocrinologist, had HbA1c checked six weeks ago, consents to participate, not frail or terminally ill."
+      },
+      "expected_trial_ids": [
+        "NCT06469437"
+      ]
+    },
+    {
+      "id": "diabetes_edge_02",
+      "difficulty": "edge",
+      "patient": {
+        "age": 29,
+        "sex": "female",
+        "conditions": [
+          "gestational diabetes",
+          "pregnant, 22 weeks"
+        ],
+        "medications": [
+          "insulin (recently started by injection, not pump)"
+        ],
+        "notes": "Started prenatal care at 10 weeks gestation, just started insulin injections this week at 22 weeks, no known insulin allergy, speaks English, blood sugar was not controlled by diet alone."
+      },
+      "expected_trial_ids": [
+        "NCT06619301"
+      ]
+    },
+    {
+      "id": "diabetes_edge_03",
+      "difficulty": "edge",
+      "patient": {
+        "age": 62,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes, diagnosed 6 years ago"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Fluent in Italian, has a smartphone and home internet access, no psychiatric or neurological illness, no other serious or life-threatening disease, willing to sign consent and complete an initial questionnaire."
+      },
+      "expected_trial_ids": [
+        "NCT07042399",
+        "NCT04880005"
+      ]
+    },
+    {
+      "id": "breastcancer_easy_01",
+      "difficulty": "easy",
+      "patient": {
+        "age": 50,
+        "sex": "female",
+        "conditions": [
+          "HR-positive, HER2-negative breast cancer"
+        ],
+        "medications": [],
+        "notes": "No distant metastasis or local recurrence, ECOG performance status 1, planning to start an adjuvant CDK4/6 inhibitor as recommended by her oncologist, not pregnant or breastfeeding, can swallow pills normally."
+      },
+      "expected_trial_ids": [
+        "NCT07180056"
+      ]
+    },
+    {
+      "id": "breastcancer_easy_02",
+      "difficulty": "easy",
+      "patient": {
+        "age": 56,
+        "sex": "female",
+        "conditions": [
+          "HER2-positive early-stage breast cancer"
+        ],
+        "medications": [
+          "trastuzumab"
+        ],
+        "notes": "Scheduled for about a year of HER2-targeted therapy, recent echocardiogram showed LVEF of 60%, no history of heart failure, heart attack, or cardiomyopathy, no atrial fibrillation or valve disease, has not received high-dose anthracycline chemotherapy, not pregnant, able to attend all study visits."
+      },
+      "expected_trial_ids": [
+        "NCT07630402"
+      ]
+    },
+    {
+      "id": "breastcancer_easy_03",
+      "difficulty": "easy",
+      "patient": {
+        "age": 61,
+        "sex": "female",
+        "conditions": [
+          "metastatic breast cancer",
+          "HR-negative, HER2-positive"
+        ],
+        "medications": [],
+        "notes": "ECOG performance status 1, has a measurable metastatic lesion in the liver, achieved stable disease after her last round of chemotherapy, expected to live more than 6 months, normal kidney and liver function on recent labs, no spread to the brain or spinal cord, not pregnant."
+      },
+      "expected_trial_ids": [
+        "NCT05876065"
+      ]
+    },
+    {
+      "id": "breastcancer_tricky_01",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 52,
+        "sex": "female",
+        "conditions": [],
+        "notes": "Identifies as Latina. Never had breast cancer herself. Got a mammogram about 6 months ago and it came back clear. Her doctor used a risk calculator and told her she has about a 25% chance of getting breast cancer at some point in her life because of her family history. Speaks Spanish and English. Not pregnant.",
+        "medications": []
+      },
+      "expected_trial_ids": [
+        "NCT06892275"
+      ]
+    },
+    {
+      "id": "breastcancer_tricky_02",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 48,
+        "sex": "female",
+        "conditions": [
+          "breast cancer, spread to one nearby lymph node but nowhere else"
+        ],
+        "medications": [],
+        "notes": "Had her tumor removed and is getting breast implants put back in as part of reconstruction. Getting chemo before surgery and more medicine after, as recommended. Walks around and does her normal daily activities without trouble. No other cancers, no serious heart, lung, liver, or kidney problems, no known allergies to chemo or radiation drugs. Not pregnant or breastfeeding."
+      },
+      "expected_trial_ids": [
+        "NCT06464913"
+      ]
+    },
+    {
+      "id": "breastcancer_tricky_03",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 55,
+        "sex": "female",
+        "conditions": [
+          "hormone-receptor-positive breast cancer that's slow-growing"
+        ],
+        "medications": [
+          "tamoxifen"
+        ],
+        "notes": "Her lab tests show strong hormone-receptor positivity and a HER2-negative result, and the cancer's growth rate marker is low. Nothing was found in her lymph nodes. She's getting the full recommended combination of chemotherapy, radiation, and hormone pills. Only one breast is affected, not both, and it's not the aggressive inflammatory kind. No other cancers in her past, and she's never had radiation to her chest before. Her whole family supports her decision and she's signed all her consent forms."
+      },
+      "expected_trial_ids": [
+        "NCT04065321"
+      ]
+    },
+    {
+      "id": "breastcancer_tricky_04",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 59,
+        "sex": "female",
+        "conditions": [
+          "found one small lump in her breast, about 2 centimeters"
+        ],
+        "medications": [],
+        "notes": "Only one spot was found, nothing in nearby lymph nodes on imaging. Feels completely fine day-to-day and gets around without any issue. Planning to have a lumpectomy, not a full mastectomy. The lump is well inside the breast tissue, not close to the skin or chest wall. It's an invasive tumor (not just precancerous cells), and she hasn't had radiation to her chest before, hasn't had chemo yet, no blood clotting or autoimmune disorders, and no previous cancers."
+      },
+      "expected_trial_ids": [
+        "NCT04679454"
+      ]
+    },
+    {
+      "id": "breastcancer_edge_01",
+      "difficulty": "edge",
+      "patient": {
+        "age": 65,
+        "sex": "female",
+        "conditions": [
+          "breast cancer requiring mastectomy"
+        ],
+        "medications": [],
+        "notes": "Classified as ASA II (mild systemic disease, well controlled), no infection at the surgical site, not on blood thinners, no bleeding disorder, no known allergy to local anesthetics, cancer has not spread to distant organs."
+      },
+      "expected_trial_ids": [
+        "NCT06947330"
+      ]
+    },
+    {
+      "id": "breastcancer_edge_02",
+      "difficulty": "edge",
+      "patient": {
+        "age": 53,
+        "sex": "female",
+        "conditions": [
+          "HER2-low metastatic breast cancer"
+        ],
+        "medications": [],
+        "notes": "Confirmed HER2-low by her local lab (IHC score of 1+), in the advanced/metastatic stage before starting new treatment, has signed consent, and can come back for all her follow-up appointments."
+      },
+      "expected_trial_ids": [
+        "NCT06706557"
+      ]
+    },
+    {
+      "id": "breastcancer_edge_03",
+      "difficulty": "edge",
+      "patient": {
+        "age": 58,
+        "sex": "female",
+        "conditions": [
+          "HER2-positive breast cancer, stage II"
+        ],
+        "medications": [],
+        "notes": "Confirmed diagnosis of breast cancer by her treatment team, specifically HER2-positive subtype. Willing to be included in a patient registry/database."
+      },
+      "expected_trial_ids": [
+        "NCT02869607",
+        "NCT06603597"
+      ]
+    },
+    {
+      "id": "asthma_easy_01",
+      "difficulty": "easy",
+      "patient": {
+        "age": 45,
+        "sex": "female",
+        "conditions": [
+          "severe asthma"
+        ],
+        "medications": [],
+        "notes": "Diagnosed with severe asthma meeting the Canadian Thoracic Society criteria, her doctor says she's a candidate for mepolizumab, willing to sign consent. No other lung diseases, no eosinophilic granulomatosis or hypereosinophilic syndrome."
+      },
+      "expected_trial_ids": [
+        "NCT04578171"
+      ]
+    },
+    {
+      "id": "asthma_easy_02",
+      "difficulty": "easy",
+      "patient": {
+        "age": 50,
+        "sex": "male",
+        "conditions": [
+          "severe asthma"
+        ],
+        "medications": [
+          "dupilumab"
+        ],
+        "notes": "Diagnosed with severe asthma per GINA guidelines, has received at least one dose of a biologic medication for his asthma. No tuberculosis, no lung surgery, no lung cancer."
+      },
+      "expected_trial_ids": [
+        "NCT06778746"
+      ]
+    },
+    {
+      "id": "asthma_easy_03",
+      "difficulty": "easy",
+      "patient": {
+        "age": 40,
+        "sex": "female",
+        "conditions": [
+          "asthma, poorly controlled"
+        ],
+        "medications": [
+          "inhaled corticosteroid"
+        ],
+        "notes": "Asthma Control Questionnaire score of 2.1, meaning it's not well controlled. On a stable daily inhaled corticosteroid for the past several months. BMI of 26, no significant knee or hip arthritis, no chest pain or uncontrolled blood pressure."
+      },
+      "expected_trial_ids": [
+        "NCT04395937"
+      ]
+    },
+    {
+      "id": "asthma_tricky_01",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 38,
+        "sex": "male",
+        "conditions": [
+          "wheezing and breathing trouble that's been under control lately"
+        ],
+        "medications": [
+          "rescue inhaler"
+        ],
+        "notes": "Hasn't had a bad flare-up in months, breathing has been steady and manageable. No other lung problems, no muscle or nerve conditions affecting his breathing. Willing and able to join a study."
+      },
+      "expected_trial_ids": [
+        "NCT07480616"
+      ]
+    },
+    {
+      "id": "asthma_tricky_02",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 34,
+        "sex": "female",
+        "conditions": [
+          "asthma, uses a steroid inhaler"
+        ],
+        "medications": [
+          "inhaled steroid"
+        ],
+        "notes": "Going to see her lung doctor soon because they're planning to change her inhaler dose. Hasn't needed any steroid pills or antibiotics for her breathing in the last couple of months, and hasn't had any other major health issues recently."
+      },
+      "expected_trial_ids": [
+        "NCT06425562"
+      ]
+    },
+    {
+      "id": "asthma_tricky_03",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 68,
+        "sex": "male",
+        "conditions": [
+          "wheezing a lot lately, hard to tell when it's getting bad"
+        ],
+        "medications": [],
+        "notes": "Was told by a doctor years ago that he has asthma, and lately it's been acting up unpredictably. Still sharp mentally, no memory problems. Never smoked a cigarette in his life. No COPD or other chronic lung disease, and no heart failure. Speaks English fluently."
+      },
+      "expected_trial_ids": [
+        "NCT06612294"
+      ]
+    },
+    {
+      "id": "asthma_edge_01",
+      "difficulty": "edge",
+      "patient": {
+        "age": 25,
+        "sex": "female",
+        "conditions": [
+          "severe, uncontrolled asthma"
+        ],
+        "medications": [],
+        "notes": "Under the care of the severe asthma service at Manchester, able to give informed consent herself, asthma is her main ongoing health concern, speaks English fluently."
+      },
+      "expected_trial_ids": [
+        "NCT06681545"
+      ]
+    },
+    {
+      "id": "asthma_edge_02",
+      "difficulty": "edge",
+      "patient": {
+        "age": 13,
+        "sex": "male",
+        "conditions": [
+          "asthma, not well controlled"
+        ],
+        "medications": [
+          "rescue inhaler"
+        ],
+        "notes": "Has frequent asthma symptoms that aren't well managed. No cystic fibrosis or other chronic lung conditions."
+      },
+      "expected_trial_ids": [
+        "NCT06539312"
+      ]
+    },
+    {
+      "id": "asthma_edge_03",
+      "difficulty": "edge",
+      "patient": {
+        "age": 40,
+        "sex": "male",
+        "conditions": [
+          "asthma"
+        ],
+        "medications": [],
+        "notes": "Diagnosed according to current international asthma guidelines. Fluent in German. Hasn't had a cold or chest infection in the last month. Willing to consent."
+      },
+      "expected_trial_ids": [
+        "NCT02419274"
+      ]
+    },
+    {
+      "id": "asthma_edge_04",
+      "difficulty": "edge",
+      "patient": {
+        "age": 47,
+        "sex": "female",
+        "conditions": [
+          "severe asthma"
+        ],
+        "medications": [
+          "mepolizumab"
+        ],
+        "notes": "Diagnosed with severe asthma per current GINA/Canadian Thoracic Society criteria, has been on a biologic injection (mepolizumab) for her asthma for the past six months, no tuberculosis, lung resection, or lung cancer, no other respiratory diseases, no eosinophilic granulomatosis or hypereosinophilic syndrome, willing to consent."
+      },
+      "expected_trial_ids": [
+        "NCT06778746",
+        "NCT04578171"
+      ]
+    }
+  ]
+}
