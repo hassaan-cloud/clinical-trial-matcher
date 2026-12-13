@@ -1,0 +1,92 @@
+"""
+Ranks candidate trials for a patient: hard-filters by age/sex, checks
+eligibility rules via the LLM, scores each trial, and returns the best
+matches with per-rule reasons attached.
+"""
+
+import json
+import time
+from pathlib import Path
+
+from eligibility_checker import RuleVerdict, check_trial_eligibility
+from eligibility_filter import passes_hard_filter
+from patient import Patient
+from search_trials import search_trials
+
+MAX_TRIALS_TO_CHECK = 10  # cap LLM calls per query to respect free-tier rate limits
+SECONDS_BETWEEN_CALLS = 2.0  # spacing for Gemini free-tier RPM limits
+
+DATA_PATH = Path(__file__).parent.parent / "data" / "trials.json"
+
+_trials_by_id = None
+
+
+def _get_trial_by_id(nct_id: str) -> dict:
+    """Chroma's metadata is flattened for storage and drops the full eligibility
+    criteria text, so we look the full trial record up from the source JSON."""
+    global _trials_by_id
+    if _trials_by_id is None:
+        with open(DATA_PATH) as f:
+            _trials_by_id = {t["nct_id"]: t for t in json.load(f)}
+    return _trials_by_id[nct_id]
+
+
+class RankedTrial:
+    def __init__(self, trial_meta: dict, verdicts: list[RuleVerdict], score: float, disqualified: bool):
+        self.trial_meta = trial_meta
+        self.verdicts = verdicts
+        self.score = score
+        self.disqualified = disqualified
+
+
+def score_verdicts(verdicts: list[RuleVerdict]) -> tuple[float, bool]:
+    """
+    Returns (score, disqualified).
+
+    Disqualified if any exclusion rule is MET (the exclusion applies) or any
+    inclusion rule is NOT_MET (a hard requirement is violated). Otherwise,
+    score rewards MET inclusion rules and penalizes UNKNOWN verdicts lightly
+    (uncertainty is worse than a clear match, but not as bad as a known failure).
+    """
+    disqualified = any(
+        (v.rule_type == "exclusion" and v.verdict == "MET")
+        or (v.rule_type == "inclusion" and v.verdict == "NOT_MET")
+        for v in verdicts
+    )
+
+    score = 0.0
+    for v in verdicts:
+        if v.rule_type == "inclusion" and v.verdict == "MET":
+            score += 1.0
+        elif v.rule_type == "exclusion" and v.verdict == "NOT_MET":
+            score += 0.5
+        elif v.verdict == "UNKNOWN":
+            score -= 0.25
+
+    return score, disqualified
+
+
+def rank_trials_for_patient(patient: Patient, n_results: int = 20, top_n: int = 5) -> list[RankedTrial]:
+    """
+    Full pipeline: semantic search -> hard filter -> LLM eligibility check
+    -> score -> sort. Returns the top_n best matches (disqualified trials
+    are sorted last, but still returned if there's nothing else to show).
+    """
+    candidates = search_trials(patient.to_search_text(), n_results=n_results)
+
+    full_trials = [_get_trial_by_id(c["nct_id"]) for c in candidates]
+    eligible_for_check = [t for t in full_trials if passes_hard_filter(t, patient)][
+        :MAX_TRIALS_TO_CHECK
+    ]
+
+    ranked = []
+    for i, trial in enumerate(eligible_for_check):
+        verdicts = check_trial_eligibility(trial, patient)
+        score, disqualified = score_verdicts(verdicts)
+        ranked.append(RankedTrial(trial, verdicts, score, disqualified))
+
+        if i < len(eligible_for_check) - 1:
+            time.sleep(SECONDS_BETWEEN_CALLS)
+
+    ranked.sort(key=lambda r: (r.disqualified, -r.score))
+    return ranked[:top_n]

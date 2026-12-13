@@ -7,11 +7,15 @@ Switch providers by setting LLM_PROVIDER=gemini|claude in .env.
 """
 
 import os
+import time
 
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
 load_dotenv()
+
+MAX_RETRIES = 3
+RETRY_DELAY_SECONDS = 5
 
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
@@ -30,19 +34,27 @@ def generate_structured(system_prompt: str, user_message: str, schema: type[Base
 def _generate_with_gemini(system_prompt: str, user_message: str, schema: type[BaseModel]) -> BaseModel:
     from google import genai
     from google.genai import types
+    from google.genai.errors import ServerError
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=user_message,
-        config=types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            response_mime_type="application/json",
-            response_json_schema=schema.model_json_schema(),
-        ),
-    )
-    return schema.model_validate_json(response.text)
+    for attempt in range(MAX_RETRIES):
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=user_message,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    response_mime_type="application/json",
+                    response_json_schema=schema.model_json_schema(),
+                ),
+            )
+            return schema.model_validate_json(response.text)
+        except ServerError:
+            # Free-tier Gemini occasionally returns 503 "high demand" — worth a retry.
+            if attempt == MAX_RETRIES - 1:
+                raise
+            time.sleep(RETRY_DELAY_SECONDS)
 
 
 def _generate_with_claude(system_prompt: str, user_message: str, schema: type[BaseModel]) -> BaseModel:
