@@ -9,6 +9,7 @@ change, run in isolation, so the delta is attributable to that change alone.
 | 0 | Baseline (semantic search only, no hard filter) | 0.200 | 0.333 | 0.300 / 0.300 | 0.100 / 0.300 | 0.200 / 0.400 |
 | 1 | Hard-filter by patient age/sex **before** vector search (Chroma `where` on numeric `minimum_age_years`/`maximum_age_years` + `sex`) | 0.233 | 0.400 | 0.300 / 0.400 | 0.200 / 0.300 | 0.200 / 0.500 |
 | 1a | *(answer-key fix, not a code change)* Added 3 verified extra matches to `diabetes_easy_02`'s expected IDs (`NCT07760883`, `NCT06972732`, `NCT07093476`) — these were disqualifying competitors in the Step 1 diagnosis, confirmed genuinely eligible on inspection | 0.258 | 0.425 | 0.375 / 0.475 | 0.200 / 0.300 | 0.200 / 0.500 |
+| 2 | ❌ **REVERTED.** One inclusion-rule chunk per bullet, scored by best chunk alone | 0.183 | 0.308 | 0.300 / 0.325 | 0.000 / 0.100 | 0.250 / 0.500 |
 
 ## Step 1 notes
 
@@ -30,3 +31,42 @@ happen to share surface terms with the patient description.
 
 **One asthma easy case regressed differently** (`asthma_easy_03`): went from
 recall@20=0 to recall@20=1 — pure upside, no regressions observed in this run.
+
+## Step 2 notes — failed experiment, reverted
+
+**What changed:** `build_index.py` additionally embedded each trial's
+inclusion criteria split into one chunk per bullet (one Chroma document per
+rule, tagged `chunk_type: inclusion_rule`, carrying `nct_id` in metadata).
+`search_trials()` pulled a larger raw pool of chunks (trial summaries +
+inclusion-rule chunks), grouped results by `nct_id`, and scored each trial by
+its single best (closest) chunk. Index size grew from 3,703 to 37,411 chunks
+(3,703 summaries + 33,708 inclusion-rule chunks).
+
+**Result: regression, reverted.** recall@5 0.258 → 0.183, recall@20 0.425 →
+0.308 — both exceed the 0.05 stop threshold. The damage was concentrated in
+`tricky` cases (0.200/0.300 → 0.000/0.100).
+
+**Diagnosis:** thousands of trials across the corpus share near-identical
+boilerplate inclusion bullets ("diagnosed with type 2 diabetes," "on
+metformin," "age 18 years or older," "signed informed consent"). Splitting
+into one chunk per bullet turned these short, generic, high-frequency
+phrases into their own embeddings, and short generic text embeds very close
+to other short generic text regardless of whether the *rest* of that trial
+actually fits the patient. Verified directly on `diabetes_easy_02`: the top
+hits were all near-duplicate "type 2 diabetes + metformin" bullets from
+*other* trials (e.g. `NCT07098663`, `NCT07195994`, `NCT07282743` — distances
+0.47–0.65), each winning its trial's spot in the ranking on a single
+lucky-but-shallow bullet match, while the actual expected trials — whose
+bullets are phrased less literally ("Patients aged 18-70 years," "T2DM who
+meet diagnostic guidelines") — lost that bullet-matching lottery despite
+being the better overall fit. This hit `tricky` hardest because tricky
+patient text deliberately avoids medical phrasing, so it shares *even less*
+literal vocabulary with any one specific bullet, making the lottery noisier
+still. Grouping-by-single-best-chunk amplifies this, since one shallow match
+is enough to win a trial's spot regardless of how irrelevant the rest of
+that trial is.
+
+**Reverted:** `build_index.py` and `search_trials.py` restored to the Step 1a
+commit (`87abae5`); index rebuilt back to 3,703 trial-summary-only chunks.
+Per your direction, not pursuing the "filter boilerplate rules" fix — moving
+to Step 2b (contextual section-chunks + weighted scoring) instead.
