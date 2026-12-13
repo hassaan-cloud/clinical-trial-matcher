@@ -7,8 +7,29 @@ import streamlit as st
 
 from patient import Patient
 from rank import rank_trials_for_patient
+from search_trials import _get_collection
 
 st.set_page_config(page_title="Clinical Trial Matcher", page_icon="🧪")
+
+
+@st.cache_resource(show_spinner="Setting up trial database (first run only, ~1-2 min)...")
+def ensure_index_built() -> int:
+    """
+    On a fresh deploy (e.g. Streamlit Cloud), chroma_db/ doesn't exist yet
+    (it's gitignored — rebuilt from data/trials.json instead of committing a
+    binary vector store). Build it once per running app process; cached so
+    later reruns/sessions in the same container skip straight past this.
+    """
+    collection = _get_collection()
+    if collection.count() == 0:
+        import build_index
+
+        build_index.main()
+        collection = _get_collection()
+    return collection.count()
+
+
+ensure_index_built()
 
 st.title("🧪 Clinical Trial Matcher")
 st.warning(

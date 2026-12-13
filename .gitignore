@@ -6,11 +6,14 @@ __pycache__/
 # Secrets
 .env
 
-# Vector DB / local data
+# Vector DB — rebuilt from data/trials.json on first run (see app.py);
+# not committed since it's a derived binary index, not source data.
 chroma_db/
-data/*.json
+
+# Raw trial data IS committed (data/trials.json) so a fresh deploy (e.g.
+# Streamlit Cloud) has something to build the index from. Only ignore
+# other data/ files (e.g. ad-hoc exports), not the real dataset.
 data/*.csv
-!data/.gitkeep
 
 # OS
 .DS_Store
