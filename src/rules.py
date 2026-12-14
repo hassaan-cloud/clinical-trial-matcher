@@ -29,6 +29,10 @@ _ADMINISTRATIVE_PATTERNS = [
         r"available for the duration of the study",
         r"motivated and willing",
         r"participate (?:in the study )?until (?:its |the )?completion",
+        r"agree(?:s|d)? to (?:take part|participate)",
+        r"willing to (?:take part|participate)",
+        r"consent to participate",
+        r"expresses? interest in participating",
     ]
 ]
 
