@@ -10,6 +10,9 @@ __pycache__/
 # not committed since it's a derived binary index, not source data.
 chroma_db/
 
+# Eligibility verdict cache (derived, per patient+trial+model — safe to delete)
+cache/
+
 # Raw trial data IS committed (data/trials.json) so a fresh deploy (e.g.
 # Streamlit Cloud) has something to build the index from. Only ignore
 # other data/ files (e.g. ad-hoc exports), not the real dataset.

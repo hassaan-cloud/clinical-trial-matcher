@@ -1,19 +1,26 @@
 """
 Uses an LLM to judge each eligibility rule for a trial against a patient
 description, returning a MET / NOT_MET / UNKNOWN verdict with a one-line
-reason per rule. All rules for a trial are judged in a single call (to
-stay well within free-tier rate limits), and output is validated with
-Pydantic. The actual LLM call is delegated to llm_provider.py, so this
-file doesn't care whether Gemini or Claude is answering.
+reason per rule. Output is validated with Pydantic.
+
+Trials are judged in batches (several trials per LLM call, not one call per
+trial) to stay well under free-tier rate limits, and verdicts are cached on
+disk per (patient, nct_id, model) so re-checking a trial already judged for
+this patient costs nothing. The actual LLM call is delegated to
+llm_provider.py, so this file doesn't care whether Gemini or Claude is
+answering.
 """
 
-from typing import Literal
+from typing import Callable, Literal
 
 from pydantic import BaseModel, Field
 
-from llm_provider import generate_structured
+import eligibility_cache
+from llm_provider import current_model_tag, generate_structured
 from patient import Patient
 from rules import split_criteria_into_rules
+
+BATCH_SIZE = 5  # trials judged per LLM call
 
 
 class RuleVerdict(BaseModel):
@@ -23,11 +30,16 @@ class RuleVerdict(BaseModel):
     reason: str = Field(..., description="One-line explanation for the verdict")
 
 
-class TrialEligibilityResult(BaseModel):
+class TrialVerdicts(BaseModel):
+    nct_id: str
     verdicts: list[RuleVerdict]
 
 
-SYSTEM_PROMPT = """You are helping screen a patient against a clinical trial's eligibility \
+class BatchEligibilityResult(BaseModel):
+    trial_verdicts: list[TrialVerdicts]
+
+
+SYSTEM_PROMPT = """You are helping screen a patient against several clinical trials' eligibility \
 criteria, for a research prototype (not a medical decision tool).
 
 For each rule given, decide:
@@ -36,34 +48,95 @@ For each rule given, decide:
 - UNKNOWN: the patient description doesn't give enough information to tell
 
 Give a one-line reason for each verdict, referencing the patient detail you used \
-(or noting what's missing, for UNKNOWN)."""
+(or noting what's missing, for UNKNOWN).
+
+You will be given multiple trials, each labeled with its nct_id. Return one \
+TrialVerdicts entry per trial, with the nct_id copied exactly, in the same \
+order as given."""
+
+
+def _build_batch_prompt(patient: Patient, trials_with_rules: list[tuple[str, list[dict]]]) -> str:
+    trial_blocks = []
+    for nct_id, rules in trials_with_rules:
+        rules_block = "\n".join(f"  {i + 1}. [{r['type']}] {r['text']}" for i, r in enumerate(rules))
+        trial_blocks.append(f"=== Trial {nct_id} ===\n{rules_block}")
+
+    return f"""Patient:
+{patient.to_search_text()}
+
+Judge eligibility for each of the following {len(trials_with_rules)} trial(s). For each \
+trial, return its nct_id exactly as given, and one verdict per rule in the same order, \
+with the exact rule_text and rule_type copied from the rule list.
+
+{chr(10).join(trial_blocks)}"""
+
+
+def _check_batch(trials: list[dict], patient: Patient) -> dict[str, list[RuleVerdict]]:
+    """Judges a small batch of trials (<= BATCH_SIZE) in a single LLM call."""
+    trials_with_rules = []
+    for trial in trials:
+        rules = split_criteria_into_rules(trial.get("eligibility_criteria"))
+        if rules:
+            trials_with_rules.append((trial["nct_id"], rules))
+
+    if not trials_with_rules:
+        return {}
+
+    user_message = _build_batch_prompt(patient, trials_with_rules)
+    result = generate_structured(SYSTEM_PROMPT, user_message, BatchEligibilityResult)
+    return {tv.nct_id: tv.verdicts for tv in result.trial_verdicts}
+
+
+def check_trials_eligibility(
+    trials: list[dict],
+    patient: Patient,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> dict[str, list[RuleVerdict]]:
+    """
+    Judges eligibility for multiple trials against one patient. Trials
+    already cached for this (patient, model) are reused for free; the rest
+    are judged BATCH_SIZE at a time per LLM call. progress_callback(done,
+    total), if given, is called after each batch with counts over `trials`.
+    """
+    model_tag = current_model_tag()
+    patient_json = patient.model_dump_json()
+
+    results: dict[str, list[RuleVerdict]] = {}
+    to_fetch: list[dict] = []
+
+    for trial in trials:
+        nct_id = trial["nct_id"]
+        cached = eligibility_cache.get(patient_json, nct_id, model_tag)
+        if cached is not None:
+            results[nct_id] = [RuleVerdict.model_validate(v) for v in cached]
+        else:
+            to_fetch.append(trial)
+
+    if progress_callback:
+        progress_callback(len(results), len(trials))
+
+    for i in range(0, len(to_fetch), BATCH_SIZE):
+        batch = to_fetch[i : i + BATCH_SIZE]
+        batch_results = _check_batch(batch, patient)
+
+        for trial in batch:
+            nct_id = trial["nct_id"]
+            verdicts = batch_results.get(nct_id, [])
+            results[nct_id] = verdicts
+            eligibility_cache.set(
+                patient_json, nct_id, model_tag, [v.model_dump() for v in verdicts]
+            )
+
+        if progress_callback:
+            progress_callback(len(results), len(trials))
+
+    return results
 
 
 def check_trial_eligibility(trial: dict, patient: Patient) -> list[RuleVerdict]:
-    """
-    Splits the trial's eligibility criteria into rules and asks the LLM to
-    judge each one against the patient, in a single call. Returns one
-    RuleVerdict per rule.
-    """
-    rules = split_criteria_into_rules(trial.get("eligibility_criteria"))
-    if not rules:
-        return []
-
-    rules_block = "\n".join(
-        f"{i + 1}. [{r['type']}] {r['text']}" for i, r in enumerate(rules)
-    )
-
-    user_message = f"""Patient:
-{patient.to_search_text()}
-
-Eligibility rules to judge, in order:
-{rules_block}
-
-Return one verdict per rule, in the same order, with the exact rule_text and rule_type \
-copied from above."""
-
-    result = generate_structured(SYSTEM_PROMPT, user_message, TrialEligibilityResult)
-    return result.verdicts
+    """Single-trial convenience wrapper around check_trials_eligibility."""
+    results = check_trials_eligibility([trial], patient)
+    return results.get(trial["nct_id"], [])
 
 
 if __name__ == "__main__":

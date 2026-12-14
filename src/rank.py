@@ -5,16 +5,15 @@ matches with per-rule reasons attached.
 """
 
 import json
-import time
 from pathlib import Path
+from typing import Callable
 
-from eligibility_checker import RuleVerdict, check_trial_eligibility
+from eligibility_checker import RuleVerdict, check_trials_eligibility
 from eligibility_filter import passes_hard_filter
 from patient import Patient
 from search_trials import search_trials
 
-MAX_TRIALS_TO_CHECK = 10  # cap LLM calls per query to respect free-tier rate limits
-SECONDS_BETWEEN_CALLS = 2.0  # spacing for Gemini free-tier RPM limits
+MAX_TRIALS_TO_CHECK = 20  # batched eligibility checking makes checking all retrieved candidates cheap
 
 DATA_PATH = Path(__file__).parent.parent / "data" / "trials.json"
 
@@ -66,11 +65,18 @@ def score_verdicts(verdicts: list[RuleVerdict]) -> tuple[float, bool]:
     return score, disqualified
 
 
-def rank_trials_for_patient(patient: Patient, n_results: int = 20, top_n: int = 5) -> list[RankedTrial]:
+def rank_trials_for_patient(
+    patient: Patient,
+    n_results: int = 20,
+    top_n: int = 5,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> list[RankedTrial]:
     """
-    Full pipeline: semantic search -> hard filter -> LLM eligibility check
-    -> score -> sort. Returns the top_n best matches (disqualified trials
-    are sorted last, but still returned if there's nothing else to show).
+    Full pipeline: semantic search -> hard filter -> batched LLM eligibility
+    check -> score -> sort. Returns the top_n best matches (disqualified
+    trials are sorted last, but still returned if there's nothing else to
+    show). progress_callback(done, total), if given, reports eligibility
+    checking progress (e.g. to drive a Streamlit progress bar).
     """
     candidates = search_trials(
         patient.to_search_text(),
@@ -84,14 +90,15 @@ def rank_trials_for_patient(patient: Patient, n_results: int = 20, top_n: int = 
         :MAX_TRIALS_TO_CHECK
     ]
 
+    verdicts_by_id = check_trials_eligibility(
+        eligible_for_check, patient, progress_callback=progress_callback
+    )
+
     ranked = []
-    for i, trial in enumerate(eligible_for_check):
-        verdicts = check_trial_eligibility(trial, patient)
+    for trial in eligible_for_check:
+        verdicts = verdicts_by_id.get(trial["nct_id"], [])
         score, disqualified = score_verdicts(verdicts)
         ranked.append(RankedTrial(trial, verdicts, score, disqualified))
-
-        if i < len(eligible_for_check) - 1:
-            time.sleep(SECONDS_BETWEEN_CALLS)
 
     ranked.sort(key=lambda r: (r.disqualified, -r.score))
     return ranked[:top_n]

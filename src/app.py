@@ -5,6 +5,7 @@ Streamlit UI: a patient describes themselves, and the app shows the top
 
 import streamlit as st
 
+from llm_provider import RateLimitExceeded
 from patient import Patient
 from rank import rank_trials_for_patient
 from search_trials import _get_collection
@@ -72,8 +73,32 @@ if submitted:
         notes=notes,
     )
 
-    with st.spinner("Searching trials and checking eligibility rules..."):
-        ranked = rank_trials_for_patient(patient, n_results=20, top_n=5)
+    progress_bar = st.progress(0.0, text="Checking eligibility rules...")
+
+    def update_progress(done: int, total: int) -> None:
+        fraction = done / total if total else 1.0
+        progress_bar.progress(fraction, text=f"Checking eligibility rules... ({done}/{total} trials)")
+
+    try:
+        with st.spinner("Searching trials..."):
+            ranked = rank_trials_for_patient(
+                patient, n_results=20, top_n=5, progress_callback=update_progress
+            )
+    except RateLimitExceeded:
+        progress_bar.empty()
+        st.error(
+            "⚠️ Gemini's free-tier rate limit (15 requests/minute) was hit and didn't "
+            "recover after retrying. Please wait about a minute and try again."
+        )
+        st.stop()
+    except Exception as e:
+        # Covers transient provider errors (e.g. a persistent 503 "high demand"
+        # after retries) — never show a raw traceback for an upstream LLM hiccup.
+        progress_bar.empty()
+        st.error(f"⚠️ Something went wrong while checking eligibility ({e}). Please try again.")
+        st.stop()
+
+    progress_bar.empty()
 
     if not ranked:
         st.info("No matching recruiting trials found for this patient description.")
