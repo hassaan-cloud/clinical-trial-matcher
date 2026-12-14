@@ -261,3 +261,113 @@ test, prior therapies, etc.) correctly came back **UNKNOWN** rather than
 being hallucinated as MET. This is the behavior the Phase 3 system prompt
 asks for, and it held up under a real, less-curated retrieval pool (not
 just the hand-picked example used when building the checker originally).
+
+## Step 5b — verdict consistency across repeated calls, temperature=0
+
+Prompted by a real inconsistency found live: the same patient/trial/rule
+("Participants receiving treatment with three glucose-lowering
+medications", exclusion) got `NOT_MET` in one run and `MET` in another,
+with nearly identical stated reasoning in both ("patient is only on
+metformin monotherapy") — a self-contradictory output, not just an
+ambiguous-case coin flip. Set `temperature=0` on all Gemini eligibility
+calls in `llm_provider.py` and measured whether it actually helps.
+
+**Method** (`eval/consistency_check.py`): the same 5 Step-5 cases
+(`diabetes_easy_01`, `breastcancer_tricky_01`, `asthma_easy_01`,
+`diabetes_edge_03`, `breastcancer_edge_03`), but their **top 5** retrieved
+trials each, not the full top 20 — batching (5 trials/call) keeps this at
+1 call per case per repeat, so 5 cases × 3 repeats × 2 temperature
+conditions = 30 calls total, bounded enough to run live in-session. This
+is a reduced-scope measurement, not a full top-20 sweep — flagging that so
+it isn't mistaken for the same coverage as Step 5. Calls bypass
+`llm_provider.py` and `eligibility_cache` entirely (direct Gemini calls
+with explicit `temperature`), so repeats are genuine fresh calls, not
+cache hits. Agreement is measured two ways per `(case, trial, rule)` key:
+**pairwise** (% of the 3 possible pairs among 3 repeats that match) and
+**unanimous** (% of rules where all 3 repeats gave the identical verdict).
+
+**Debugging footnote:** the first two attempts to run this script via
+`uv run python eval/consistency_check.py` hung indefinitely with zero CPU
+usage and no network connections open. Root cause: `uv run` holds
+`~/.cache/uv/.lock` for its entire process lifetime, and a long-running
+dev server (`uv run streamlit run src/app.py`, left running from earlier
+in this session) was still holding that lock — every subsequent `uv run`
+invocation blocks on it forever, silently, with no error or timeout. This
+was *not* a Gemini rate-limit issue, despite looking identical from the
+outside to the rate-limit waits seen earlier in this session (stuck
+progress, process alive, no error). Fixed by invoking
+`.venv/bin/python3 -u eval/consistency_check.py` directly, bypassing `uv
+run`'s lock entirely. Worth remembering: a "stuck, zero CPU, no errors"
+Python process in this project while another `uv run ...` is active
+elsewhere is this lock, not necessarily an LLM retry loop — check
+`lsof -p <pid>` for `~/.cache/uv/.lock` before assuming it's rate-limiting.
+
+**Result — temperature=0 did not improve consistency; it measured worse:**
+
+| Condition | Rules compared | Pairwise agreement | Unanimous (3/3) agreement |
+|---|---|---|---|
+| Before (temperature=1, default) | 283 | **92.5%** | 89.8% |
+| After (temperature=0) | 282 | **83.2%** | 75.5% |
+
+29/283 rules disagreed across repeats at temperature=1; 69/282 disagreed
+at temperature=0 — more than double. Example disagreements at
+temperature=0 (verdict order = repeat 1, 2, 3):
+
+- `NCT07059377` (exclusion) "Unable to engage in follow-up for any
+  reason...": `['NOT_MET', 'NOT_MET', 'UNKNOWN']`
+- `NCT07866066` (inclusion) "Body mass index (BMI) ≥ 25 kg/m² at
+  screening": `['UNKNOWN', 'UNKNOWN', 'MET']`
+- `NCT02947945` (inclusion) "A biopsy showing histopathological evidence
+  of eosinophilic vasculitis": `['UNKNOWN', 'UNKNOWN', 'NOT_MET']`
+
+**Read:** this is counter to the naive expectation that `temperature=0`
+makes Gemini deterministic. Two honest caveats before drawing a strong
+conclusion: (1) n=3 repeats per rule is a small sample — a 9-point gap
+over ~870/870 pairs is unlikely to be pure noise, but it isn't a large
+study either; (2) Gemini (like other hosted LLM APIs) is documented to
+not guarantee full determinism even at temperature=0, due to
+batching/hardware non-associativity on the serving side — `temperature=0`
+narrows the *sampling* distribution to a near-point but doesn't remove
+infra-level variance, and it's plausible that collapsing the sampling
+distribution removes a self-correcting averaging effect on genuinely
+ambiguous rules, making the model more likely to commit hard to
+one of two similarly-probable readings rather than hedging. Kept
+`temperature=0` anyway (it's still the more defensible default — a
+tie-break that's at least trying to be deterministic beats one that
+isn't even trying), but it should not be presented as "fixes
+inconsistency" — it doesn't, on this measurement.
+
+**Disagreement is well above the ~2% target in both conditions** (10.2%
+of rules non-unanimous at temp=1, 24.5% at temp=0). Proposing, not
+building, a mitigation:
+
+**Proposal: disagreement → UNKNOWN check.** Call each eligibility batch
+**twice** (same prompt, same temperature=0) instead of once; for each
+rule, if the two verdicts disagree, store `UNKNOWN` instead of either one
+(deterministic agreement is itself evidence the model isn't guessing;
+disagreement is itself evidence it's at least partly guessing, regardless
+of which answer happened to come back). Optionally escalate only
+disagreeing rules to a 3rd tie-breaking call and take the majority,
+rather than flattening straight to `UNKNOWN` — more informative, more
+calls.
+
+- *Cost, 2-call design:* exactly doubles Gemini call volume for every
+  *uncached* (patient, trial) pair — a 20-trial search goes from 4 calls
+  (`MAX_TRIALS_TO_CHECK=20 / BATCH_SIZE=5`) to 8. Cached repeats for a
+  returning patient stay free either way, since this only affects the
+  first time a given (patient, trial, model) is checked. Given this
+  session's observed free-tier rate-limit pressure (searches taking
+  several minutes under 429 backoff even at the current call volume),
+  doubling calls roughly doubles exposure to that wait on a first search.
+  Based on this measurement, ~10-25% of rules would flip to `UNKNOWN`
+  under this scheme (whatever the live disagreement rate turns out to be
+  with 2 calls instead of 3 — expect it to land somewhere near, but not
+  identical to, the pairwise-disagreement rates measured above).
+- *Cost, 3-call majority-vote design:* triples call volume (4 → 12 for a
+  20-trial search); only flags `UNKNOWN` on a 3-way split (rare — a
+  stronger signal, since 2/3 agreement already resolves most cases
+  without discarding information), but at 3x the latency/rate-limit
+  exposure of today's already-slow first-search path.
+- Either design should log/report the resulting UNKNOWN-flip rate
+  per release (mirroring this eval) rather than assuming the measured
+  ~10-25% holds going forward — it's prompt- and model-version-dependent.
