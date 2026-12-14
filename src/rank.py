@@ -107,3 +107,21 @@ def rank_trials_for_patient(
 
     ranked.sort(key=lambda r: (r.disqualified, -r.score))
     return ranked[:top_n], degraded
+
+
+def summarize_disqualifying_reasons(ranked: list[RankedTrial], top_n: int = 3) -> list[str]:
+    """
+    Returns up to top_n of the most common disqualifying rule texts across
+    `ranked` (NOT_MET inclusion rules or MET exclusion rules) — used when no
+    trial in the list is a clear match, to summarize *why*.
+    """
+    from collections import Counter
+
+    counts = Counter()
+    for r in ranked:
+        for v in r.verdicts:
+            if (v.rule_type == "inclusion" and v.verdict == "NOT_MET") or (
+                v.rule_type == "exclusion" and v.verdict == "MET"
+            ):
+                counts[v.rule_text] += 1
+    return [text for text, _ in counts.most_common(top_n)]

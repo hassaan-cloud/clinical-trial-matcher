@@ -13,7 +13,7 @@ import streamlit as st
 from followup import generate_followup_questions
 from input_check import check_patient_input
 from patient import Patient
-from rank import rank_trials_for_patient
+from rank import rank_trials_for_patient, summarize_disqualifying_reasons
 from search_trials import _get_collection
 
 st.set_page_config(page_title="Clinical Trial Matcher", page_icon="🧪")
@@ -163,9 +163,24 @@ if "result" in st.session_state:
             "have per-rule reasons yet. Try again in a few minutes for complete results."
         )
 
+    checked = [r for r in ranked if r.verdicts]
+    all_disqualified = bool(checked) and all(r.disqualified for r in checked)
+
     if not ranked:
         st.info("No matching recruiting trials found for this patient description.")
     else:
+        if all_disqualified:
+            st.error(
+                "**No clear matches.** Every trial checked was disqualified by at least "
+                "one eligibility rule for this patient."
+            )
+            reasons = summarize_disqualifying_reasons(checked)
+            if reasons:
+                st.markdown("**Most common disqualifying issues:**")
+                for reason in reasons:
+                    st.markdown(f"- {reason}")
+            st.caption("Trials are still listed below, with the specific rules that ruled each one out.")
+
         st.subheader(f"Top {len(ranked)} matches")
 
         for rank_position, trial_result in enumerate(ranked, start=1):
