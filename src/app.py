@@ -5,7 +5,6 @@ Streamlit UI: a patient describes themselves, and the app shows the top
 
 import streamlit as st
 
-from llm_provider import RateLimitExceeded
 from patient import Patient
 from rank import rank_trials_for_patient
 from search_trials import _get_collection
@@ -81,24 +80,25 @@ if submitted:
 
     try:
         with st.spinner("Searching trials..."):
-            ranked = rank_trials_for_patient(
+            ranked, eligibility_degraded = rank_trials_for_patient(
                 patient, n_results=20, top_n=5, progress_callback=update_progress
             )
-    except RateLimitExceeded:
-        progress_bar.empty()
-        st.error(
-            "⚠️ Gemini's free-tier rate limit (15 requests/minute) was hit and didn't "
-            "recover after retrying. Please wait about a minute and try again."
-        )
-        st.stop()
     except Exception as e:
-        # Covers transient provider errors (e.g. a persistent 503 "high demand"
-        # after retries) — never show a raw traceback for an upstream LLM hiccup.
+        # Safety net for anything unexpected (e.g. retrieval itself failing)
+        # — never show a raw traceback for a background infrastructure hiccup.
         progress_bar.empty()
-        st.error(f"⚠️ Something went wrong while checking eligibility ({e}). Please try again.")
+        st.error(f"⚠️ Something went wrong while finding trials ({e}). Please try again.")
         st.stop()
 
     progress_bar.empty()
+
+    if eligibility_degraded:
+        st.warning(
+            "⚠️ The LLM provider (including the fallback model) was unavailable for some "
+            "trials after retrying — likely temporary overload. Trials below are ranked "
+            "by search relevance; any trial marked **❔ Eligibility not checked** doesn't "
+            "have per-rule reasons yet. Try again in a few minutes for complete results."
+        )
 
     if not ranked:
         st.info("No matching recruiting trials found for this patient description.")
@@ -110,15 +110,27 @@ if submitted:
             nct_id = meta["nct_id"]
             trial_url = f"https://clinicaltrials.gov/study/{nct_id}"
 
-            status_badge = "⚠️ Likely not eligible" if result.disqualified else "✅ Possible match"
+            if result.verdicts:
+                status_badge = "⚠️ Likely not eligible" if result.disqualified else "✅ Possible match"
+                score_label = f"score: {result.score:.1f}"
+            else:
+                status_badge = "❔ Eligibility not checked"
+                score_label = "search relevance only"
+
             with st.expander(
-                f"{rank_position}. {meta['title']}  —  {status_badge}  (score: {result.score:.1f})",
+                f"{rank_position}. {meta['title']}  —  {status_badge}  ({score_label})",
                 expanded=(rank_position == 1),
             ):
                 st.markdown(f"**Trial ID:** [{nct_id}]({trial_url})")
                 st.markdown(f"**Conditions:** {', '.join(meta.get('conditions', []))}")
 
-                st.markdown("**Eligibility rules:**")
-                for v in result.verdicts:
-                    icon = {"MET": "✅", "NOT_MET": "❌", "UNKNOWN": "❔"}[v.verdict]
-                    st.markdown(f"- {icon} **[{v.rule_type}]** {v.rule_text}  \n  _{v.reason}_")
+                if result.verdicts:
+                    st.markdown("**Eligibility rules:**")
+                    for v in result.verdicts:
+                        icon = {"MET": "✅", "NOT_MET": "❌", "UNKNOWN": "❔"}[v.verdict]
+                        st.markdown(f"- {icon} **[{v.rule_type}]** {v.rule_text}  \n  _{v.reason}_")
+                elif eligibility_degraded:
+                    st.caption(
+                        "Eligibility rules couldn't be checked for this trial right now. "
+                        "It's shown because it matched the patient description well."
+                    )

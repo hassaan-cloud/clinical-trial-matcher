@@ -70,13 +70,18 @@ def rank_trials_for_patient(
     n_results: int = 20,
     top_n: int = 5,
     progress_callback: Callable[[int, int], None] | None = None,
-) -> list[RankedTrial]:
+) -> tuple[list[RankedTrial], bool]:
     """
     Full pipeline: semantic search -> hard filter -> batched LLM eligibility
-    check -> score -> sort. Returns the top_n best matches (disqualified
-    trials are sorted last, but still returned if there's nothing else to
-    show). progress_callback(done, total), if given, reports eligibility
-    checking progress (e.g. to drive a Streamlit progress bar).
+    check -> score -> sort. Returns (ranked, degraded):
+      - ranked: the top_n best matches (disqualified trials are sorted
+        last, but still returned if there's nothing else to show)
+      - degraded: True if the LLM provider was unavailable for any trial
+        (rate-limited/overloaded past retries, including the fallback
+        model) — those trials are still returned, with empty verdicts,
+        rather than the whole search failing.
+    progress_callback(done, total), if given, reports eligibility checking
+    progress (e.g. to drive a Streamlit progress bar).
     """
     candidates = search_trials(
         patient.to_search_text(),
@@ -90,7 +95,7 @@ def rank_trials_for_patient(
         :MAX_TRIALS_TO_CHECK
     ]
 
-    verdicts_by_id = check_trials_eligibility(
+    verdicts_by_id, degraded = check_trials_eligibility(
         eligible_for_check, patient, progress_callback=progress_callback
     )
 
@@ -101,4 +106,4 @@ def rank_trials_for_patient(
         ranked.append(RankedTrial(trial, verdicts, score, disqualified))
 
     ranked.sort(key=lambda r: (r.disqualified, -r.score))
-    return ranked[:top_n]
+    return ranked[:top_n], degraded

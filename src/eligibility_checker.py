@@ -6,9 +6,12 @@ reason per rule. Output is validated with Pydantic.
 Trials are judged in batches (several trials per LLM call, not one call per
 trial) to stay well under free-tier rate limits, and verdicts are cached on
 disk per (patient, nct_id, model) so re-checking a trial already judged for
-this patient costs nothing. The actual LLM call is delegated to
-llm_provider.py, so this file doesn't care whether Gemini or Claude is
-answering.
+this patient costs nothing. If the LLM provider is unavailable (rate-limited
+or overloaded past its retry budget, including the fallback model), affected
+trials get empty verdicts rather than raising — callers get a `degraded`
+flag so they can show a "not checked" state instead of crashing. The actual
+LLM call is delegated to llm_provider.py, so this file doesn't care whether
+Gemini or Claude is answering.
 """
 
 from typing import Callable, Literal
@@ -16,7 +19,7 @@ from typing import Callable, Literal
 from pydantic import BaseModel, Field
 
 import eligibility_cache
-from llm_provider import current_model_tag, generate_structured
+from llm_provider import LLMProviderUnavailable, current_model_tag, generate_structured
 from patient import Patient
 from rules import split_criteria_into_rules
 
@@ -71,38 +74,61 @@ with the exact rule_text and rule_type copied from the rule list.
 {chr(10).join(trial_blocks)}"""
 
 
-def _check_batch(trials: list[dict], patient: Patient) -> dict[str, list[RuleVerdict]]:
-    """Judges a small batch of trials (<= BATCH_SIZE) in a single LLM call."""
+def _check_batch(
+    trials: list[dict], patient: Patient
+) -> tuple[dict[str, list[RuleVerdict]], set[str]]:
+    """
+    Judges a small batch of trials (<= BATCH_SIZE) in a single LLM call.
+    Returns (results, failed_nct_ids) — trials with no criteria text land
+    straight in `results` with an empty (genuinely correct) verdict list;
+    trials the LLM call covered land in `results` too; trials the call
+    couldn't cover because the provider is unavailable land in
+    `failed_nct_ids` instead, so the caller knows not to cache them as if
+    "no verdicts" were a real answer.
+    """
+    results: dict[str, list[RuleVerdict]] = {}
     trials_with_rules = []
     for trial in trials:
         rules = split_criteria_into_rules(trial.get("eligibility_criteria"))
         if rules:
             trials_with_rules.append((trial["nct_id"], rules))
+        else:
+            results[trial["nct_id"]] = []
 
     if not trials_with_rules:
-        return {}
+        return results, set()
 
     user_message = _build_batch_prompt(patient, trials_with_rules)
-    result = generate_structured(SYSTEM_PROMPT, user_message, BatchEligibilityResult)
-    return {tv.nct_id: tv.verdicts for tv in result.trial_verdicts}
+    try:
+        result = generate_structured(SYSTEM_PROMPT, user_message, BatchEligibilityResult)
+        for tv in result.trial_verdicts:
+            results[tv.nct_id] = tv.verdicts
+        return results, set()
+    except LLMProviderUnavailable:
+        return results, {nct_id for nct_id, _ in trials_with_rules}
 
 
 def check_trials_eligibility(
     trials: list[dict],
     patient: Patient,
     progress_callback: Callable[[int, int], None] | None = None,
-) -> dict[str, list[RuleVerdict]]:
+) -> tuple[dict[str, list[RuleVerdict]], bool]:
     """
     Judges eligibility for multiple trials against one patient. Trials
     already cached for this (patient, model) are reused for free; the rest
     are judged BATCH_SIZE at a time per LLM call. progress_callback(done,
     total), if given, is called after each batch with counts over `trials`.
+
+    Returns (results, degraded) — degraded is True if any batch couldn't be
+    judged because the LLM provider was unavailable (those trials get an
+    empty verdict list rather than being dropped or raising).
     """
     model_tag = current_model_tag()
     patient_json = patient.model_dump_json()
 
     results: dict[str, list[RuleVerdict]] = {}
     to_fetch: list[dict] = []
+    degraded = False
 
     for trial in trials:
         nct_id = trial["nct_id"]
@@ -117,12 +143,18 @@ def check_trials_eligibility(
 
     for i in range(0, len(to_fetch), BATCH_SIZE):
         batch = to_fetch[i : i + BATCH_SIZE]
-        batch_results = _check_batch(batch, patient)
+        batch_results, failed_ids = _check_batch(batch, patient)
+        if failed_ids:
+            degraded = True
 
         for trial in batch:
             nct_id = trial["nct_id"]
+            if nct_id in failed_ids:
+                results[nct_id] = []
+                continue
             verdicts = batch_results.get(nct_id, [])
             results[nct_id] = verdicts
+            # Only cache real outcomes — a failure isn't "this trial has no rules".
             eligibility_cache.set(
                 patient_json, nct_id, model_tag, [v.model_dump() for v in verdicts]
             )
@@ -130,12 +162,12 @@ def check_trials_eligibility(
         if progress_callback:
             progress_callback(len(results), len(trials))
 
-    return results
+    return results, degraded
 
 
 def check_trial_eligibility(trial: dict, patient: Patient) -> list[RuleVerdict]:
     """Single-trial convenience wrapper around check_trials_eligibility."""
-    results = check_trials_eligibility([trial], patient)
+    results, _degraded = check_trials_eligibility([trial], patient)
     return results.get(trial["nct_id"], [])
 
 

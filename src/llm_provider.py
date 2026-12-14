@@ -15,19 +15,26 @@ from pydantic import BaseModel
 
 load_dotenv()
 
-MAX_RETRIES = 3  # for transient 503 "high demand" server errors
-RETRY_DELAY_SECONDS = 5
-
-MAX_RATE_LIMIT_RETRIES = 3  # for 429 rate-limit errors
+MAX_RATE_LIMIT_RETRIES = 3  # for 429 rate-limit errors, per model
 DEFAULT_RATE_LIMIT_DELAY_SECONDS = 15.0  # used if Gemini's error doesn't include a retryDelay
+
+MAX_SERVER_ERROR_RETRIES = 3  # for transient 503 "high demand" errors, per model
+SERVER_ERROR_BACKOFF_BASE_SECONDS = 2.0  # exponential: 2s, 4s, 8s
 
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-4-5")
 
 
-class RateLimitExceeded(Exception):
-    """Raised when the provider keeps rate-limiting us past the retry budget."""
+class LLMProviderUnavailable(Exception):
+    """Raised when the primary model (and fallback, if configured) both
+    failed after exhausting their retry budgets — caller should degrade
+    gracefully rather than crash."""
+
+
+class _ModelExhausted(Exception):
+    """Internal: one model's retry budget ran out. Caught by the fallback wrapper."""
 
 
 def current_model_tag() -> str:
@@ -64,20 +71,28 @@ def _parse_retry_delay_seconds(error) -> float | None:
     return None
 
 
-def _generate_with_gemini(system_prompt: str, user_message: str, schema: type[BaseModel]) -> BaseModel:
+def _call_gemini_model(
+    model_name: str, system_prompt: str, user_message: str, schema: type[BaseModel]
+) -> BaseModel:
+    """
+    Calls one specific Gemini model, retrying 429s (server-suggested delay,
+    falling back to a flat default) and 503s (exponential backoff: 2s, 4s,
+    8s) up to their own retry budgets. Raises _ModelExhausted once both
+    budgets are used up, so the caller can try a fallback model.
+    """
     from google import genai
     from google.genai import types
     from google.genai.errors import ClientError, ServerError
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
-    server_error_attempts = 0
     rate_limit_attempts = 0
+    server_error_attempts = 0
 
     while True:
         try:
             response = client.models.generate_content(
-                model=GEMINI_MODEL,
+                model=model_name,
                 contents=user_message,
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
@@ -91,18 +106,31 @@ def _generate_with_gemini(system_prompt: str, user_message: str, schema: type[Ba
                 raise
             rate_limit_attempts += 1
             if rate_limit_attempts > MAX_RATE_LIMIT_RETRIES:
-                raise RateLimitExceeded(
-                    "Gemini free-tier rate limit (15 requests/min) was hit repeatedly and "
-                    "didn't recover after retrying. Wait about a minute and try again."
-                ) from e
+                raise _ModelExhausted(f"{model_name}: 429 rate limit exceeded after retries") from e
             delay = _parse_retry_delay_seconds(e) or DEFAULT_RATE_LIMIT_DELAY_SECONDS
             time.sleep(delay)
-        except ServerError:
+        except ServerError as e:
             # Free-tier Gemini occasionally returns 503 "high demand" — worth a retry.
             server_error_attempts += 1
-            if server_error_attempts >= MAX_RETRIES:
-                raise
-            time.sleep(RETRY_DELAY_SECONDS)
+            if server_error_attempts > MAX_SERVER_ERROR_RETRIES:
+                raise _ModelExhausted(f"{model_name}: 503 server error after retries") from e
+            delay = SERVER_ERROR_BACKOFF_BASE_SECONDS * (2 ** (server_error_attempts - 1))  # 2, 4, 8
+            time.sleep(delay)
+
+
+def _generate_with_gemini(system_prompt: str, user_message: str, schema: type[BaseModel]) -> BaseModel:
+    try:
+        return _call_gemini_model(GEMINI_MODEL, system_prompt, user_message, schema)
+    except _ModelExhausted as primary_error:
+        fallback_model = GEMINI_FALLBACK_MODEL
+        if not fallback_model or fallback_model == GEMINI_MODEL:
+            raise LLMProviderUnavailable(str(primary_error)) from primary_error
+        try:
+            return _call_gemini_model(fallback_model, system_prompt, user_message, schema)
+        except _ModelExhausted as fallback_error:
+            raise LLMProviderUnavailable(
+                f"primary model ({GEMINI_MODEL}) and fallback model ({fallback_model}) both failed"
+            ) from fallback_error
 
 
 def _generate_with_claude(system_prompt: str, user_message: str, schema: type[BaseModel]) -> BaseModel:
