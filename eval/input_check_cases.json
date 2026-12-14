@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "id": "typo_condition_01",
+      "issue_type": "typo_condition",
+      "patient": {
+        "age": 55,
+        "sex": "female",
+        "conditions": ["type 2 diabeties"],
+        "medications": ["metformin"],
+        "notes": ""
+      },
+      "expect_normalized_contains": "diabetes",
+      "expect_warning": false
+    },
+    {
+      "id": "typo_medication_01",
+      "issue_type": "typo_medication",
+      "patient": {
+        "age": 30,
+        "sex": "male",
+        "conditions": ["asthma"],
+        "medications": ["albuteral"],
+        "notes": ""
+      },
+      "expect_normalized_contains": "albuterol",
+      "expect_warning": false
+    },
+    {
+      "id": "med_sex_mismatch_01",
+      "issue_type": "med_sex_mismatch",
+      "patient": {
+        "age": 45,
+        "sex": "female",
+        "conditions": ["benign prostatic hyperplasia"],
+        "medications": ["tamsulosin"],
+        "notes": ""
+      },
+      "expect_normalized_contains": null,
+      "expect_warning": true
+    },
+    {
+      "id": "med_no_condition_01",
+      "issue_type": "med_no_condition",
+      "patient": {
+        "age": 60,
+        "sex": "male",
+        "conditions": ["hypertension"],
+        "medications": ["insulin"],
+        "notes": ""
+      },
+      "expect_normalized_contains": null,
+      "expect_warning": true
+    },
+    {
+      "id": "missing_type_01",
+      "issue_type": "missing_type",
+      "patient": {
+        "age": 25,
+        "sex": "female",
+        "conditions": ["diabetes"],
+        "medications": ["insulin"],
+        "notes": ""
+      },
+      "expect_normalized_contains": null,
+      "expect_warning": true
+    }
+  ]
+}
