@@ -50,6 +50,12 @@ For each rule given, decide:
 - NOT_MET: the patient description clearly violates this rule
 - UNKNOWN: the patient description doesn't give enough information to tell
 
+Never infer or assume a detail that isn't explicitly stated. If a rule depends on a \
+specific fact the patient description doesn't give — e.g. a condition subtype (such as \
+diabetes type 1 vs. type 2), a lab value, a duration, or a prior treatment history — the \
+verdict MUST be UNKNOWN, even if one subtype seems more likely or more common than \
+another. Only use MET or NOT_MET when the description directly states the relevant fact.
+
 Give a one-line reason for each verdict, referencing the patient detail you used \
 (or noting what's missing, for UNKNOWN).
 

@@ -64,6 +64,20 @@
       },
       "expect_normalized_contains": null,
       "expect_warning": true
+    },
+    {
+      "id": "missing_type_02_no_inferred_type",
+      "issue_type": "missing_type",
+      "patient": {
+        "age": 84,
+        "sex": "female",
+        "conditions": ["diabeties", "hypertension", "neuropathy"],
+        "medications": ["metformin", "janumet", "amlodepine", "tamusulosine tri phosphate"],
+        "notes": "non smoker, head injury 6 years back."
+      },
+      "expect_normalized_contains": "diabetes",
+      "expect_normalized_excludes": ["type 1", "type 2", "type i", "type ii"],
+      "expect_warning": true
     }
   ]
 }

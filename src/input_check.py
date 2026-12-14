@@ -32,7 +32,10 @@ look.
 Your job:
 1. Correct obvious spelling/typo errors in the condition and medication names to their \
 standard medical names (e.g. "diabeties" -> "diabetes", "albuteral" -> "albuterol"). If a \
-name is already correct, or you're not confident what it should be, keep it as given.
+name is already correct, or you're not confident what it should be, keep it as given. Only \
+fix spelling -- never add specificity the patient didn't give (e.g. "diabetes" must stay \
+"diabetes", NOT become "type 1 diabetes" or "type 2 diabetes", even if one type is more \
+common or more likely).
 2. Write one short sentence summarizing how you interpreted the patient — the "Interpreted \
 as" line a user would see.
 3. Flag any of the following as a soft warning (not an error, just a note worth a second look):

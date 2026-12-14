@@ -43,6 +43,12 @@ def main():
             checks.append(f"normalization {'OK' if found else 'MISSING'} (expected '{expect_contains}' in {result.normalized_conditions + result.normalized_medications})")
             passed = passed and found
 
+        expect_excludes = case.get("expect_normalized_excludes") or []
+        for excluded in expect_excludes:
+            found = excluded.lower() in normalized_text
+            checks.append(f"non-inference {'OK' if not found else 'FAILED'} ('{excluded}' {'absent' if not found else 'present but should not be'})")
+            passed = passed and not found
+
         expect_warning = case["expect_warning"]
         warning_ok = has_warning == expect_warning
         checks.append(
