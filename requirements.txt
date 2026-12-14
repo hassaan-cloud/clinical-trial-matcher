@@ -1,8 +1,19 @@
-requests
-chromadb
-sentence-transformers
-anthropic
-google-genai
-streamlit
-pydantic
-python-dotenv
+# CPU-only PyTorch wheel — sentence-transformers pulls in torch, and the
+# default PyPI wheel bundles multi-GB of CUDA code we don't need on
+# Streamlit Community Cloud (CPU-only hosting). This index is tried first;
+# pip still falls back to PyPI for every other package below.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# The +cpu wheel only exists for Linux/Windows (which is what Streamlit
+# Community Cloud runs on); other platforms (e.g. local macOS dev) get the
+# regular PyPI wheel, which has no bundled CUDA anyway on those platforms.
+torch==2.15.0+cpu ; sys_platform == "linux"
+torch==2.15.0 ; sys_platform != "linux"
+streamlit==1.68.0
+chromadb==1.5.9
+sentence-transformers==6.3.0
+requests==2.34.2
+pydantic==2.14.4
+python-dotenv==1.2.4
+google-genai==3.9.0
+anthropic==2.20.0

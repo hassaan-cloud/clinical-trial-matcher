@@ -5,6 +5,7 @@ __pycache__/
 
 # Secrets
 .env
+.streamlit/secrets.toml
 
 # Vector DB — rebuilt from data/trials.json on first run (see app.py);
 # not committed since it's a derived binary index, not source data.

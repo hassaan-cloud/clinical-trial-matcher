@@ -15,16 +15,36 @@ from pydantic import BaseModel
 
 load_dotenv()
 
+
+def _get_setting(key: str, default: str | None = None) -> str | None:
+    """
+    Reads a config value from Streamlit secrets (st.secrets) first — the
+    only way to supply secrets on Streamlit Community Cloud, where there's
+    no .env file — falling back to the environment (populated by .env via
+    load_dotenv() for local runs). Safe to call outside a running
+    Streamlit app (e.g. eval scripts, tests): a missing secrets.toml just
+    falls through to the environment.
+    """
+    try:
+        import streamlit as st
+
+        if key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        pass
+    return os.environ.get(key, default)
+
+
 MAX_RATE_LIMIT_RETRIES = 3  # for 429 rate-limit errors, per model
 DEFAULT_RATE_LIMIT_DELAY_SECONDS = 15.0  # used if Gemini's error doesn't include a retryDelay
 
 MAX_SERVER_ERROR_RETRIES = 3  # for transient 503 "high demand" errors, per model
 SERVER_ERROR_BACKOFF_BASE_SECONDS = 2.0  # exponential: 2s, 4s, 8s
 
-LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
-GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
-CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-4-5")
+LLM_PROVIDER = _get_setting("LLM_PROVIDER", "gemini")
+GEMINI_MODEL = _get_setting("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_FALLBACK_MODEL = _get_setting("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
+CLAUDE_MODEL = _get_setting("CLAUDE_MODEL", "claude-haiku-4-5")
 
 
 class LLMProviderUnavailable(Exception):
@@ -84,7 +104,7 @@ def _call_gemini_model(
     from google.genai import types
     from google.genai.errors import ClientError, ServerError
 
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(api_key=_get_setting("GEMINI_API_KEY"))
 
     rate_limit_attempts = 0
     server_error_attempts = 0

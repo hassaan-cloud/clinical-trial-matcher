@@ -19,7 +19,7 @@ from search_trials import _get_collection
 st.set_page_config(page_title="Clinical Trial Matcher", page_icon="🧪")
 
 
-@st.cache_resource(show_spinner="Setting up trial database (first run only, ~1-2 min)...")
+@st.cache_resource(show_spinner="Building trial index — first load takes a few minutes...")
 def ensure_index_built() -> int:
     """
     On a fresh deploy (e.g. Streamlit Cloud), chroma_db/ doesn't exist yet
