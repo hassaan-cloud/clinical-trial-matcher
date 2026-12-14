@@ -206,8 +206,19 @@ if "result" in st.session_state:
 
                 if trial_result.verdicts:
                     st.markdown("**Eligibility rules:**")
+                    st.caption(
+                        "✅ doesn't block this patient  •  ❌ blocks this patient  •  ❓ unknown"
+                    )
                     for v in trial_result.verdicts:
-                        icon = {"MET": "✅", "NOT_MET": "❌", "UNKNOWN": "❔"}[v.verdict]
+                        blocks_patient = (v.rule_type == "inclusion" and v.verdict == "NOT_MET") or (
+                            v.rule_type == "exclusion" and v.verdict == "MET"
+                        )
+                        if v.verdict == "UNKNOWN":
+                            icon = "❓"
+                        elif blocks_patient:
+                            icon = "❌"
+                        else:
+                            icon = "✅"
                         st.markdown(f"- {icon} **[{v.rule_type}]** {v.rule_text}  \n  _{v.reason}_")
                 elif degraded:
                     st.caption(
