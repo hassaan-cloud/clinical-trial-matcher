@@ -1,21 +1,32 @@
 """
-Step 5b: measures how consistent Gemini's eligibility verdicts are across
-repeated identical calls, before and after pinning temperature=0 in
-llm_provider.py.
+Step 5b/5c: measures how consistent Gemini's eligibility answers are
+across repeated identical calls.
+
+Step 5b measured MET/NOT_MET verdicts at temperature=1 (default) vs.
+temperature=0, and found temperature=0 measured *worse* (see
+eval/RESULTS.md) -- so temperature was reverted to the model default.
+Step 5c re-measures after the real fix: the schema now asks a
+polarity-free "does this statement describe the patient?" (YES/NO/
+UNKNOWN) instead of MET/NOT_MET (which required the model to silently
+flip polarity for exclusion rules), and `reason` is declared before
+`answer` in RuleVerdict so the model writes its reasoning before
+committing to an answer.
 
 Scope: the 5 Step-5 cases (eligibility_smoke.py's SAMPLE_CASE_IDS), but
 only their top 5 retrieved trials each (not the full top 20) — batched
 eligibility checking means this is 1 LLM call per case per repeat (5
-trials/call), so 5 cases x 3 repeats x 2 temperature conditions = 30
-calls total, bounded and feasible to run live. This is a reduced-scope
-measurement, not a full Step-5-equivalent sweep; flagging that here so
-it isn't mistaken for full top-20 coverage.
+trials/call), so 5 cases x 3 repeats = 15 calls per condition run. This
+is a reduced-scope measurement, not a full Step-5-equivalent sweep;
+flagging that here so it isn't mistaken for full top-20 coverage.
 
 Bypasses the on-disk cache entirely (calls the LLM directly, not through
 check_trials_eligibility) so repeats are genuine fresh calls, not cache
 hits, and doesn't touch cache/eligibility_cache.json.
 
-Usage: uv run python eval/consistency_check.py
+Usage: .venv/bin/python3 -u eval/consistency_check.py
+(NOT `uv run` -- if another `uv run ...` process is already running in
+this project, e.g. the dev Streamlit server, `uv run` here will hang
+indefinitely waiting on ~/.cache/uv/.lock; see RESULTS.md Step 5b.)
 """
 
 import json
@@ -58,13 +69,14 @@ MAX_RETRIES = 4
 RETRY_BACKOFF_BASE_SECONDS = 3.0  # 3, 6, 12, 24
 
 
-def _call_batch_raw(trials, patient, temperature):
-    """Direct Gemini call bypassing llm_provider.py (which now hardcodes
-    temperature=0) and the eligibility_cache, so we can control
-    temperature per call and guarantee no cache hits across repeats.
-    Retries transient 429/503 with simple exponential backoff -- this
-    script doesn't need llm_provider's fallback-model logic, just enough
-    resilience to not die on one flaky call mid-run."""
+def _call_batch_raw(trials, patient, temperature=None):
+    """Direct Gemini call bypassing llm_provider.py and the
+    eligibility_cache, so we can guarantee no cache hits across repeats.
+    temperature=None omits the field entirely (model default), matching
+    production llm_provider.py after the Step 5b revert. Retries transient
+    429/503 with simple exponential backoff -- this script doesn't need
+    llm_provider's fallback-model logic, just enough resilience to not
+    die on one flaky call mid-run."""
     from google import genai
     from google.genai import types
     from google.genai.errors import ClientError, ServerError
@@ -80,18 +92,21 @@ def _call_batch_raw(trials, patient, temperature):
     user_message = _build_batch_prompt(patient, trials_with_rules)
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
+    config_kwargs = dict(
+        system_instruction=SYSTEM_PROMPT,
+        response_mime_type="application/json",
+        response_json_schema=BatchEligibilityResult.model_json_schema(),
+    )
+    if temperature is not None:
+        config_kwargs["temperature"] = temperature
+
     attempt = 0
     while True:
         try:
             response = client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=user_message,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    response_mime_type="application/json",
-                    response_json_schema=BatchEligibilityResult.model_json_schema(),
-                    temperature=temperature,
-                ),
+                config=types.GenerateContentConfig(**config_kwargs),
             )
             result = BatchEligibilityResult.model_validate_json(response.text)
             return {tv.nct_id: tv.verdicts for tv in result.trial_verdicts}
@@ -117,7 +132,7 @@ def _pairwise_agreement(verdict_lists):
 
 
 def run_condition(label, temperature, cases, trials_by_id):
-    print(f"\n{'=' * 70}\nCondition: {label} (temperature={temperature})\n{'=' * 70}")
+    print(f"\n{'=' * 70}\nCondition: {label} (temperature={temperature!r})\n{'=' * 70}")
 
     # rule_key -> list of verdict strings, one appended per repeat
     rule_verdicts = {}
@@ -142,7 +157,7 @@ def run_condition(label, temperature, cases, trials_by_id):
             for nct_id, verdicts in batch_results.items():
                 for v in verdicts:
                     key = (case_id, nct_id, v.rule_type, v.rule_text)
-                    rule_verdicts.setdefault(key, []).append(v.verdict)
+                    rule_verdicts.setdefault(key, []).append(v.answer)
             print(f"  repeat {repeat + 1}/{REPEATS}: {sum(len(v) for v in batch_results.values())} verdicts")
             time.sleep(SECONDS_BETWEEN_CALLS)
 
@@ -190,9 +205,10 @@ def main():
 
     cases = [all_cases[cid] for cid in SAMPLE_CASE_IDS]
 
-    results = []
-    results.append(run_condition("before (temperature=1, default)", 1.0, cases, trials_by_id))
-    results.append(run_condition("after (temperature=0)", 0.0, cases, trials_by_id))
+    results = [run_condition(
+        "Step 5c (YES/NO/UNKNOWN schema, reason-before-answer, model default temperature)",
+        None, cases, trials_by_id,
+    )]
 
     print(f"\n{'=' * 70}\nSUMMARY\n{'=' * 70}")
     for r in results:

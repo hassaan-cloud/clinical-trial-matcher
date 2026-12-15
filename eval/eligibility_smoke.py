@@ -79,7 +79,7 @@ def main():
                 flag = ""
                 if disease_mismatch:
                     inclusion_verdicts = [v for v in verdicts if v.rule_type == "inclusion"]
-                    all_met = inclusion_verdicts and all(v.verdict == "MET" for v in inclusion_verdicts)
+                    all_met = inclusion_verdicts and all(v.answer == "YES" for v in inclusion_verdicts)
                     flag = " <-- WRONG-CONDITION TRIAL ALL INCLUSION RULES MET (check this)" if all_met else ""
 
                 tag = "EXPECTED" if is_expected_match else ("MISMATCH" if disease_mismatch else "")

@@ -58,7 +58,7 @@ SAMPLE_PATIENT = Patient(age=50, sex="female", conditions=["type 2 diabetes"])
 SUCCESS_JSON = (
     '{"trial_verdicts": [{"nct_id": "NCT00000001", "verdicts": '
     '[{"rule_text": "Age 18 years or older", "rule_type": "inclusion", '
-    '"verdict": "MET", "reason": "Patient is 50."}]}]}'
+    '"reason": "Patient is 50.", "answer": "YES"}]}]}'
 )
 
 

@@ -13,7 +13,7 @@ import streamlit as st
 from followup import generate_followup_questions
 from input_check import check_patient_input
 from patient import Patient
-from rank import rank_trials_for_patient, summarize_disqualifying_reasons
+from rank import blocks_patient, rank_trials_for_patient, summarize_disqualifying_reasons
 from search_trials import _get_collection
 
 st.set_page_config(page_title="Clinical Trial Matcher", page_icon="🧪")
@@ -99,7 +99,7 @@ def run_pipeline(patient: Patient, run_input_check: bool) -> dict:
     progress_bar.empty()
 
     unknown_rule_texts = [
-        v.rule_text for r in ranked for v in r.verdicts if v.verdict == "UNKNOWN"
+        v.rule_text for r in ranked for v in r.verdicts if v.answer == "UNKNOWN"
     ]
     try:
         followups = generate_followup_questions(unknown_rule_texts)
@@ -210,12 +210,9 @@ if "result" in st.session_state:
                         "✅ doesn't block this patient  •  ❌ blocks this patient  •  ❓ unknown"
                     )
                     for v in trial_result.verdicts:
-                        blocks_patient = (v.rule_type == "inclusion" and v.verdict == "NOT_MET") or (
-                            v.rule_type == "exclusion" and v.verdict == "MET"
-                        )
-                        if v.verdict == "UNKNOWN":
+                        if v.answer == "UNKNOWN":
                             icon = "❓"
-                        elif blocks_patient:
+                        elif blocks_patient(v):
                             icon = "❌"
                         else:
                             icon = "✅"

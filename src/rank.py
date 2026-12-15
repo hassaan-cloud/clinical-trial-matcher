@@ -38,29 +38,36 @@ class RankedTrial:
         self.disqualified = disqualified
 
 
+def blocks_patient(v: RuleVerdict) -> bool:
+    """
+    The LLM only answers the polarity-free question "does this statement
+    describe the patient?" (YES/NO/UNKNOWN) -- whether that's good or bad
+    news is computed here, not by the LLM: an inclusion rule blocks when
+    the patient does NOT match it (answer=NO), an exclusion rule blocks
+    when the patient DOES match it (answer=YES). UNKNOWN never blocks.
+    """
+    if v.rule_type == "inclusion":
+        return v.answer == "NO"
+    return v.answer == "YES"  # exclusion
+
+
 def score_verdicts(verdicts: list[RuleVerdict]) -> tuple[float, bool]:
     """
     Returns (score, disqualified).
 
-    Disqualified if any exclusion rule is MET (the exclusion applies) or any
-    inclusion rule is NOT_MET (a hard requirement is violated). Otherwise,
-    score rewards MET inclusion rules and penalizes UNKNOWN verdicts lightly
-    (uncertainty is worse than a clear match, but not as bad as a known failure).
+    Disqualified if any rule blocks_patient() (see above). Otherwise,
+    score rewards rules the patient clearly clears and penalizes UNKNOWN
+    answers lightly (uncertainty is worse than a clear match, but not as
+    bad as a known failure).
     """
-    disqualified = any(
-        (v.rule_type == "exclusion" and v.verdict == "MET")
-        or (v.rule_type == "inclusion" and v.verdict == "NOT_MET")
-        for v in verdicts
-    )
+    disqualified = any(blocks_patient(v) for v in verdicts)
 
     score = 0.0
     for v in verdicts:
-        if v.rule_type == "inclusion" and v.verdict == "MET":
-            score += 1.0
-        elif v.rule_type == "exclusion" and v.verdict == "NOT_MET":
-            score += 0.5
-        elif v.verdict == "UNKNOWN":
+        if v.answer == "UNKNOWN":
             score -= 0.25
+        elif not blocks_patient(v):
+            score += 1.0 if v.rule_type == "inclusion" else 0.5
 
     return score, disqualified
 
@@ -112,16 +119,14 @@ def rank_trials_for_patient(
 def summarize_disqualifying_reasons(ranked: list[RankedTrial], top_n: int = 3) -> list[str]:
     """
     Returns up to top_n of the most common disqualifying rule texts across
-    `ranked` (NOT_MET inclusion rules or MET exclusion rules) — used when no
-    trial in the list is a clear match, to summarize *why*.
+    `ranked` (rules where blocks_patient() is true) — used when no trial
+    in the list is a clear match, to summarize *why*.
     """
     from collections import Counter
 
     counts = Counter()
     for r in ranked:
         for v in r.verdicts:
-            if (v.rule_type == "inclusion" and v.verdict == "NOT_MET") or (
-                v.rule_type == "exclusion" and v.verdict == "MET"
-            ):
+            if blocks_patient(v):
                 counts[v.rule_text] += 1
     return [text for text, _ in counts.most_common(top_n)]

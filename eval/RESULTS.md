@@ -371,3 +371,81 @@ calls.
 - Either design should log/report the resulting UNKNOWN-flip rate
   per release (mirroring this eval) rather than assuming the measured
   ~10-25% holds going forward — it's prompt- and model-version-dependent.
+
+## Step 5c — polarity-free schema, reason-before-answer, double-check
+
+Root cause for the flipped verdict in Step 5b turned out not to be
+sampling temperature at all: it was **verdict polarity confusion on
+exclusion rules**. The old schema asked for a direct MET/NOT_MET
+verdict, which silently flips meaning depending on rule type — `NOT_MET`
+is *good* news on an exclusion rule (the excluding condition doesn't
+apply) but *bad* news on an inclusion rule (a requirement is unmet). The
+two runs that disagreed on "Participants receiving treatment with three
+glucose-lowering medications" gave nearly identical reasoning ("patient
+is only on metformin monotherapy") but opposite verdicts — exactly the
+shape of error this framing invites, not run-to-run randomness.
+
+**Fix, in `eligibility_checker.py` (`RuleVerdict`, `SYSTEM_PROMPT`):**
+1. The LLM now answers one polarity-free question per rule, regardless
+   of rule type: *"does this statement describe the patient?"*
+   (`answer`: `YES`/`NO`/`UNKNOWN`). Whether that blocks the patient is
+   computed in code (`rank.py`'s new `blocks_patient()`: inclusion+`NO`
+   blocks, exclusion+`YES` blocks, `UNKNOWN` never blocks) — the LLM
+   never has to reason about polarity at all.
+2. `reason` is declared before `answer` in `RuleVerdict`, so the JSON
+   schema (and the model's generation order within it) asks for the
+   reasoning before the answer — a lightweight forced chain-of-thought,
+   rather than committing to an answer and rationalizing it afterward.
+3. `temperature` was reverted to the model default in `llm_provider.py`
+   (Step 5b measured `temperature=0` as *worse*, not better — see above;
+   keeping it would have been cargo-culting a measured non-improvement).
+
+**Re-ran `eval/consistency_check.py`** (same 5 cases × top-5 trials × 3
+repeats, cache bypassed, this time with `temperature=None` i.e. model
+default):
+
+| Step | Schema | Temperature | Pairwise agreement | Unanimous (3/3) |
+|---|---|---|---|---|
+| 5b "before" | MET/NOT_MET | 1 (default) | 92.5% | 89.8% |
+| 5b "after" | MET/NOT_MET | 0 | 83.2% | 75.5% |
+| **5c** | **YES/NO/UNKNOWN** | **default** | **91.1%** | **87.3%** |
+
+**Read:** the polarity-free schema did **not** meaningfully move the
+needle either — 91.1%/87.3% is statistically indistinguishable from 5b's
+"before" (92.5%/89.8%), well within noise over n=283 rules. The specific
+self-contradictory flip that prompted this investigation is very likely
+fixed (polarity confusion can't produce "two near-identical reasons,
+opposite verdict" when there's no polarity to confuse), but it wasn't
+the dominant source of the measured disagreement rate — most of the
+~9-13% of rules that disagree across repeats are genuinely ambiguous
+judgment calls (e.g. "eligibility to obtain BC screenings, based on ACS
+guidelines" without the patient's exact age bracket stated), where the
+model's own uncertainty, not a prompt-framing bug, is the cause. Example
+disagreements at Step 5c: `NCT07982624`'s "Unable to consent to the
+study" exclusion got `['UNKNOWN', 'NO', 'NO']`; `NCT05483283`'s
+screening-age-bracket inclusion rule got `['YES', 'UNKNOWN', 'YES']`.
+
+**Unanimous agreement (87.3%) is still under the ~95% target, so the
+disagree → UNKNOWN double-call check (proposed, not built, in Step 5b) was
+built.** `_check_batch()` in `eligibility_checker.py` now makes two
+independent calls per batch (identical prompt) and merges via
+`_merge_double_check()`: matched by `(nct_id, rule_text)`, agreeing rules
+keep their answer, disagreeing rules flatten to `UNKNOWN` with a reason
+noting the disagreement. If the first call fails (provider unavailable),
+the batch still degrades as before; if only the *second* (confirmation)
+call fails, the first call's result is used rather than discarding a
+real answer over a transient hiccup in the check.
+
+**Measured cost:** a direct timed call against `NCT07760883` (13 rules)
+took **5.4s** for the double-checked result, vs. single-call runs
+elsewhere in this session landing in the 2-3s range for similarly-sized
+trials — roughly the expected 2x, since it's two sequential calls, not
+run in parallel (parallelizing would need threading/async, not done
+here to keep `llm_provider.py`'s existing retry/fallback logic
+unchanged). This doubles Gemini call volume for every *uncached*
+(patient, trial) pair: a 20-trial search goes from 4 calls
+(`MAX_TRIALS_TO_CHECK=20 / BATCH_SIZE=5`) to 8, and doubles exposure to
+the free-tier rate-limit waits already observed in this session (several
+minutes under 429 backoff at the *old* call volume). Cached repeats for
+a returning patient are unaffected either way — this cost is paid once
+per (patient, trial, model), not per search.
