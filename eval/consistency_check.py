@@ -43,7 +43,12 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv()
 
-from eligibility_checker import BatchEligibilityResult, SYSTEM_PROMPT, _build_batch_prompt  # noqa: E402
+from eligibility_checker import (  # noqa: E402
+    BatchEligibilityResult,
+    SYSTEM_PROMPT,
+    _build_batch_prompt,
+    _merge_double_check,
+)
 from patient import Patient  # noqa: E402
 from rules import split_criteria_into_rules  # noqa: E402
 from search_trials import search_trials  # noqa: E402
@@ -69,14 +74,16 @@ MAX_RETRIES = 4
 RETRY_BACKOFF_BASE_SECONDS = 3.0  # 3, 6, 12, 24
 
 
-def _call_batch_raw(trials, patient, temperature=None):
+def _call_batch_raw(trials, patient, temperature=None, return_raw=False):
     """Direct Gemini call bypassing llm_provider.py and the
     eligibility_cache, so we can guarantee no cache hits across repeats.
     temperature=None omits the field entirely (model default), matching
     production llm_provider.py after the Step 5b revert. Retries transient
     429/503 with simple exponential backoff -- this script doesn't need
     llm_provider's fallback-model logic, just enough resilience to not
-    die on one flaky call mid-run."""
+    die on one flaky call mid-run. return_raw=True returns the raw
+    BatchEligibilityResult (needed to feed eligibility_checker's own
+    _merge_double_check in Step 5d) instead of the nct_id->verdicts dict."""
     from google import genai
     from google.genai import types
     from google.genai.errors import ClientError, ServerError
@@ -87,7 +94,7 @@ def _call_batch_raw(trials, patient, temperature=None):
         if rules:
             trials_with_rules.append((trial["nct_id"], rules))
     if not trials_with_rules:
-        return {}
+        return BatchEligibilityResult(trial_verdicts=[]) if return_raw else {}
 
     user_message = _build_batch_prompt(patient, trials_with_rules)
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -109,6 +116,8 @@ def _call_batch_raw(trials, patient, temperature=None):
                 config=types.GenerateContentConfig(**config_kwargs),
             )
             result = BatchEligibilityResult.model_validate_json(response.text)
+            if return_raw:
+                return result
             return {tv.nct_id: tv.verdicts for tv in result.trial_verdicts}
         except (ClientError, ServerError) as e:
             attempt += 1
@@ -197,6 +206,100 @@ def run_condition(label, temperature, cases, trials_by_id):
     }
 
 
+def run_step5d(cases, trials_by_id):
+    """
+    Step 5d: measures the actual production double-call merge
+    (eligibility_checker._merge_double_check), not just raw single calls.
+    Each "repeat" here is itself two raw calls merged into one final
+    verdict set -- so this measures (a) how often 3 *independent* merged
+    results agree with each other, and (b) how much the merge itself
+    shifts rules to UNKNOWN (comparing the pooled raw-call answers before
+    merging against the pooled merged answers after).
+    """
+    label = "Step 5d (double-call merge, model default temperature)"
+    print(f"\n{'=' * 70}\nCondition: {label}\n{'=' * 70}")
+
+    rule_verdicts = {}  # (case, nct_id, type, text) -> [merged answer per repeat]
+    unknown_before, total_before = 0, 0
+    unknown_after, total_after = 0, 0
+
+    for case in cases:
+        case_id = case["id"]
+        patient = Patient(**case["patient"])
+        candidates = search_trials(
+            patient.to_search_text(), n_results=TRIALS_PER_CASE,
+            patient_age=patient.age, patient_sex=patient.sex,
+        )
+        trials = [trials_by_id[c["nct_id"]] for c in candidates if c["nct_id"] in trials_by_id]
+        print(f"\n{case_id}: {len(trials)} trials")
+
+        for repeat in range(REPEATS):
+            try:
+                result_a = _call_batch_raw(trials, patient, return_raw=True)
+                result_b = _call_batch_raw(trials, patient, return_raw=True)
+            except Exception as e:
+                print(f"  repeat {repeat + 1}/{REPEATS}: FAILED ({type(e).__name__}), skipping this repeat")
+                time.sleep(SECONDS_BETWEEN_CALLS)
+                continue
+
+            for tv in result_a.trial_verdicts + result_b.trial_verdicts:
+                for v in tv.verdicts:
+                    total_before += 1
+                    if v.answer == "UNKNOWN":
+                        unknown_before += 1
+
+            merged = _merge_double_check(result_a, result_b)
+            for tv in merged.trial_verdicts:
+                for v in tv.verdicts:
+                    total_after += 1
+                    if v.answer == "UNKNOWN":
+                        unknown_after += 1
+                    key = (case_id, tv.nct_id, v.rule_type, v.rule_text)
+                    rule_verdicts.setdefault(key, []).append(v.answer)
+
+            print(f"  repeat {repeat + 1}/{REPEATS}: {sum(len(tv.verdicts) for tv in merged.trial_verdicts)} merged verdicts")
+            time.sleep(SECONDS_BETWEEN_CALLS)
+
+    total_agree, total_pairs = 0, 0
+    unanimous, non_unanimous_examples = 0, []
+    for key, verdicts in rule_verdicts.items():
+        if len(verdicts) < 2:
+            continue
+        agree, pairs = _pairwise_agreement(verdicts)
+        total_agree += agree
+        total_pairs += pairs
+        if len(set(verdicts)) == 1:
+            unanimous += 1
+        else:
+            non_unanimous_examples.append((key, verdicts))
+
+    n_rules = sum(1 for v in rule_verdicts.values() if len(v) >= 2)
+    pairwise_pct = 100 * total_agree / total_pairs if total_pairs else float("nan")
+    unanimous_pct = 100 * unanimous / n_rules if n_rules else float("nan")
+    unknown_before_pct = 100 * unknown_before / total_before if total_before else float("nan")
+    unknown_after_pct = 100 * unknown_after / total_after if total_after else float("nan")
+
+    print(f"\n{label}: {n_rules} rules compared, {total_pairs} verdict pairs")
+    print(f"  final-verdict pairwise agreement (3 merged repeats): {pairwise_pct:.1f}%")
+    print(f"  final-verdict unanimous (3/3) agreement: {unanimous_pct:.1f}%")
+    print(f"  UNKNOWN rate before merge (pooled raw calls): {unknown_before_pct:.1f}% ({unknown_before}/{total_before})")
+    print(f"  UNKNOWN rate after merge: {unknown_after_pct:.1f}% ({unknown_after}/{total_after})")
+    if non_unanimous_examples:
+        print(f"  {len(non_unanimous_examples)} rules had disagreement among the 3 merged repeats, e.g.:")
+        for (case_id, nct_id, rule_type, rule_text), verdicts in non_unanimous_examples[:5]:
+            print(f"    [{case_id}] {nct_id} ({rule_type}) {rule_text[:70]!r}: {verdicts}")
+
+    return {
+        "label": label,
+        "n_rules": n_rules,
+        "pairwise_agreement_pct": pairwise_pct,
+        "unanimous_agreement_pct": unanimous_pct,
+        "unknown_before_pct": unknown_before_pct,
+        "unknown_after_pct": unknown_after_pct,
+        "disagreements": non_unanimous_examples,
+    }
+
+
 def main():
     with open(CASES_PATH) as f:
         all_cases = {c["id"]: c for c in json.load(f)["cases"]}
@@ -205,15 +308,13 @@ def main():
 
     cases = [all_cases[cid] for cid in SAMPLE_CASE_IDS]
 
-    results = [run_condition(
-        "Step 5c (YES/NO/UNKNOWN schema, reason-before-answer, model default temperature)",
-        None, cases, trials_by_id,
-    )]
+    result = run_step5d(cases, trials_by_id)
 
     print(f"\n{'=' * 70}\nSUMMARY\n{'=' * 70}")
-    for r in results:
-        print(f"{r['label']}: pairwise={r['pairwise_agreement_pct']:.1f}%  "
-              f"unanimous={r['unanimous_agreement_pct']:.1f}%  (n_rules={r['n_rules']})")
+    print(f"{result['label']}: final pairwise={result['pairwise_agreement_pct']:.1f}%  "
+          f"final unanimous={result['unanimous_agreement_pct']:.1f}%  (n_rules={result['n_rules']})")
+    print(f"  UNKNOWN before merge: {result['unknown_before_pct']:.1f}%  "
+          f"UNKNOWN after merge: {result['unknown_after_pct']:.1f}%")
 
 
 if __name__ == "__main__":

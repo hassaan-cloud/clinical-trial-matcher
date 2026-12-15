@@ -449,3 +449,98 @@ the free-tier rate-limit waits already observed in this session (several
 minutes under 429 backoff at the *old* call volume). Cached repeats for
 a returning patient are unaffected either way — this cost is paid once
 per (patient, trial, model), not per search.
+
+## Step 5d — verdict consistency after the double-call merge
+
+Re-ran `eval/consistency_check.py` (same 5 cases × top-5 trials × 3
+repeats) with the actual production double-call merge
+(`eligibility_checker._merge_double_check`) in the loop, not just raw
+single calls: each of the 3 "repeats" is now itself 2 independent raw
+calls merged into 1 final verdict set, so this measures (a) how often 3
+*independently double-checked* final results agree with each other, and
+(b) how much the merge itself shifts the UNKNOWN rate.
+
+This run landed during a stretch of sustained `503 UNAVAILABLE` ("high
+demand") responses from Gemini — visible throughout the log as repeated
+`retry N/4 after ServerError` lines, occasionally exhausting the full
+4-attempt budget and skipping a repeat entirely (`repeat 3/3: FAILED
+(ServerError), skipping this repeat`, 4 times across the run). This
+wasn't this session's own rate-limit pressure in isolation; it coincided
+with the live-app test below also running against the same free-tier
+quota. Skipped repeats are excluded from the agreement calculation (a
+rule needs ≥2 observed repeats to compare), so the reported numbers are
+based on whatever repeats did complete, not a full 3/3/3/3/3 for every
+rule.
+
+**Result:**
+
+| Metric | Value |
+|---|---|
+| Final-verdict pairwise agreement (3 merged repeats) | **98.1%** |
+| Final-verdict unanimous (3/3) agreement | **98.3%** |
+| Rules compared | 179 |
+| UNKNOWN rate before merge (pooled raw calls, both A and B) | 63.8% (672/1054) |
+| UNKNOWN rate after merge | 70.4% (371/527) |
+
+**Read:** 98.1%/98.3% is comfortably above the ~95% target set for this
+step — the double-call merge (built in response to Step 5c's 87.3%
+unanimous-agreement shortfall) works as intended: it doesn't make the
+*individual* calls more consistent, it makes the *final* answer the app
+actually uses consistent, by converting disagreement into an explicit
+UNKNOWN instead of propagating whichever answer happened to land first.
+The remaining 3 disagreeing rules (of 179) are all genuinely ambiguous
+judgment calls under sparse patient data (e.g. a BC-screening-eligibility
+rule needing an exact age bracket; a sexual-abstinence-reliability
+rule), not the kind of self-contradictory flip that started this whole
+investigation.
+
+The UNKNOWN rate rising from 63.8% to 70.4% is the expected and correct
+cost of this fix — it's not inflating UNKNOWN across the board, it's
+converting specifically the rules the two raw calls disagreed on (which
+were never reliably YES/NO to begin with, they were just inconsistently
+guessing) into an honest "don't know." The baseline 63.8% is itself high
+because this eval's reduced scope (top-5, not top-20, trials per case)
+pulls in trials whose criteria go well beyond what these sparse test
+patient descriptions state — consistent with Step 5's original
+methodology notes about sparse profiles producing many genuine UNKNOWNs.
+
+No further action proposed — the ~95% target is met, so the double-call
+design doesn't need a 3rd tie-breaking call or any other escalation at
+this time.
+
+**Live-app check: 3 back-to-back uncached searches, post-double-call.**
+Ran 3 distinct patients through the actual running Streamlit app
+(cache cleared first, 3 different condition areas so no trial overlap):
+a 55f type 2 diabetes+hypertension patient, a 45m asthma patient, and a
+60f stage II HER2+ breast cancer patient.
+
+- **Search 1** (diabetes) ran concurrently with this Step 5d script
+  itself, both competing for the same free-tier quota — not a clean
+  timing measurement, excluded from the numbers below. It did complete
+  successfully with no degraded banner.
+- **Search 2** (asthma): submitted 17:17:54, confirmed complete by
+  17:23:33 — **≤339s (~5.7 min)**. No degraded banner. One trial
+  (`NCT04796844`'s registry neighbor) showed "❔ Eligibility not
+  checked," but that's because it has no structured eligibility
+  criteria text at all (a real observational-registry edge case), not a
+  provider failure — no degraded warning accompanied it.
+- **Search 3** (breast cancer): submitted 17:23:55, confirmed complete
+  by 17:28:07 — **≤252s (~4.2 min)**. No degraded banner; all 5 trials
+  rendered with full eligibility reasoning.
+- **Searches 2+3 back-to-back: ≤613s (~10.2 min) total** for two full
+  uncached 20-trial searches under the new double-call pipeline.
+
+**429s:** none observed directly in the live-app searches (no degraded
+banner ever appeared, which is the user-visible signal of exhausting
+both the primary and fallback model's retry budgets). **503s:** heavy
+and sustained — Step 5d's own log (running at the same time as search 1)
+shows dozens of `503 UNAVAILABLE` retries, several exhausting the full
+4-attempt budget and skipping a repeat. The live searches themselves
+rode out the same conditions via `llm_provider.py`'s existing
+retry+fallback logic without ever hitting the degraded state, which is
+the resilience behavior that logic was built for — but the *latency*
+cost of riding out sustained 503s, now compounded by the double-call
+merge's 2x base call volume, is real and visible: ~5-6 min for a single
+uncached 20-trial search is roughly double what pre-double-call searches
+took earlier in this session even before accounting for today's extra
+503 pressure.
