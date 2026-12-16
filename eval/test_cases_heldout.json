@@ -1,0 +1,1186 @@
+{
+  "cases": [
+    {
+      "id": "ho_diabetes_easy_01",
+      "difficulty": "easy",
+      "patient": {
+        "age": 58,
+        "sex": "female",
+        "conditions": [
+          "HIV-1 infection on stable antiretroviral therapy",
+          "type 2 diabetes mellitus",
+          "coronary microvascular dysfunction"
+        ],
+        "medications": [
+          "bictegravir/emtricitabine/tenofovir alafenamide",
+          "metformin"
+        ],
+        "notes": "On antiretroviral therapy for over 3 years, CD4 650. Screening cardiac PET showed coronary flow reserve 2.1. HbA1c 7.2%. Not on an SGLT2 inhibitor. No history of heart attack, stroke, angina or heart failure. eGFR 72, not on dialysis. Not pregnant."
+      },
+      "expected_trial_ids": [
+        "NCT06843902"
+      ]
+    },
+    {
+      "id": "ho_diabetes_easy_02",
+      "difficulty": "easy",
+      "patient": {
+        "age": 49,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes",
+          "obesity"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Starting semaglutide for type 2 diabetes and weight loss next week; has not used semaglutide before. Able to safely undergo an MRI scan: no pacemaker, no metal implants, no claustrophobia. Walks without a mobility aid. No recent major heart issues."
+      },
+      "expected_trial_ids": [
+        "NCT07272837"
+      ]
+    },
+    {
+      "id": "ho_diabetes_easy_03",
+      "difficulty": "easy",
+      "patient": {
+        "age": 66,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes mellitus",
+          "chronic kidney disease due to type 2 diabetes"
+        ],
+        "medications": [
+          "insulin glargine",
+          "lisinopril"
+        ],
+        "notes": "eGFR 48 on two measurements 4 months apart, UACR 120 mg/g. Scheduled outpatient endocrinology visit at Mass General Brigham, seen in the same clinic last year. Not on dialysis, no kidney transplant, no active cancer."
+      },
+      "expected_trial_ids": [
+        "NCT07954817"
+      ]
+    },
+    {
+      "id": "ho_diabetes_easy_04",
+      "difficulty": "easy",
+      "patient": {
+        "age": 47,
+        "sex": "female",
+        "conditions": [
+          "type 2 diabetes mellitus with poor glycemic control"
+        ],
+        "medications": [
+          "metformin",
+          "gliclazide"
+        ],
+        "notes": "HbA1c 8.6%. Arabic speaker, uses a smartphone every day. Not using insulin injections. Not pregnant or breastfeeding. No amputation or end-stage kidney disease."
+      },
+      "expected_trial_ids": [
+        "NCT05630508"
+      ]
+    },
+    {
+      "id": "ho_diabetes_easy_05",
+      "difficulty": "easy",
+      "patient": {
+        "age": 54,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes",
+          "diabetic kidney disease"
+        ],
+        "medications": [
+          "metformin",
+          "empagliflozin"
+        ],
+        "notes": "Chronic diabetic kidney disease stage G3a with albuminuria A2 per KDIGO staging. eGFR 52. Not hospitalized, not on dialysis, not taking Enbrel. Medical history available for the past several years."
+      },
+      "expected_trial_ids": [
+        "NCT04802395"
+      ]
+    },
+    {
+      "id": "ho_diabetes_easy_06",
+      "difficulty": "easy",
+      "patient": {
+        "age": 61,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Type 2 diabetes for 4 years, on a stable maximum tolerated dose of metformin only for over a year. HbA1c 7.8%. No GLP-1 receptor agonist use, no weight change or dieting in the last 3 months. No cardiovascular disease, eGFR 85, no treated diabetic retinopathy."
+      },
+      "expected_trial_ids": [
+        "NCT07535307"
+      ]
+    },
+    {
+      "id": "ho_diabetes_easy_07",
+      "difficulty": "easy",
+      "patient": {
+        "age": 63,
+        "sex": "female",
+        "conditions": [
+          "type 2 diabetes mellitus"
+        ],
+        "medications": [
+          "insulin glargine",
+          "metformin"
+        ],
+        "notes": "Scheduled to undergo vascular surgery with an expected overnight hospital stay on a participating surgical ward. No insulin pump at home. Not undergoing pancreatectomy or bariatric surgery. Postmenopausal. Willing to provide informed consent."
+      },
+      "expected_trial_ids": [
+        "NCT06638567"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_01",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 52,
+        "sex": "female",
+        "conditions": [
+          "numbness and pins-and-needles in her fingers at night for about 5 months",
+          "sugar diabetes"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Nerve conduction test showed a mild-to-moderate pinched nerve at the wrist. Her blood sugar is well managed, last 3-month sugar test was 6.6. Never had wrist surgery or a steroid shot in the hand, no arthritis or neck nerve problems, no cancer, not pregnant."
+      },
+      "expected_trial_ids": [
+        "NCT07433257"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_02",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 44,
+        "sex": "male",
+        "conditions": [
+          "just found out he has high blood sugar at a work health check"
+        ],
+        "medications": [],
+        "notes": "Doctor confirmed it is the adult-onset kind and he has never taken anything to bring his sugar down. A bit heavy, BMI around 28. Willing to keep a regular eating and walking routine. Doesn't drink much, no pancreas or eye problems, no steroid tablets recently, kidneys fine."
+      },
+      "expected_trial_ids": [
+        "NCT06825182"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_03",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 39,
+        "sex": "male",
+        "conditions": [
+          "severe throbbing toothache in a lower back molar that wakes him at night",
+          "high blood sugar"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Dentist says the nerve of the tooth is badly inflamed and won't recover, but the tooth isn't tender to tapping and there's no abscess. Sugar average last checked at 7.1. Not overweight, BMI 26. Non-smoker, no kidney problems, no antibiotics or painkillers in the past few weeks."
+      },
+      "expected_trial_ids": [
+        "NCT07163975"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_04",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 67,
+        "sex": "male",
+        "conditions": [
+          "burning, stabbing pain in both feet and lower legs that no tablet has helped",
+          "adult-onset sugar diabetes for 9 years"
+        ],
+        "medications": [
+          "metformin",
+          "pregabalin"
+        ],
+        "notes": "Leg circulation test came back reduced (ankle-to-arm pressure ratio 0.8). No blood thinners, no open sores on the legs, no recent operations, not on kidney dialysis. Weight is moderate. Sugar average around 7.9."
+      },
+      "expected_trial_ids": [
+        "NCT04687215"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_05",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 33,
+        "sex": "female",
+        "conditions": [
+          "expecting one baby, 24 weeks along",
+          "had sugar diabetes before getting pregnant"
+        ],
+        "medications": [
+          "insulin"
+        ],
+        "notes": "Before pregnancy she controlled it with tablets, but now she needs insulin shots to keep her sugar down. Not twins. Kidney and liver fine, no hepatitis or HIV, scans show the baby is developing normally."
+      },
+      "expected_trial_ids": [
+        "NCT05124457"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_06",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 55,
+        "sex": "female",
+        "conditions": [
+          "blood sugar slightly high, doctor says borderline"
+        ],
+        "medications": [],
+        "notes": "Fluent in Mandarin. Comfortable taking photos of her meals with her phone and logging what she eats. Not pregnant or breastfeeding, no eating disorder, not being treated for any serious illness."
+      },
+      "expected_trial_ids": [
+        "NCT05687968"
+      ]
+    },
+    {
+      "id": "ho_diabetes_tricky_07",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 59,
+        "sex": "male",
+        "conditions": [
+          "leaking protein in the urine and kidneys not working as well as before",
+          "long-standing adult-onset sugar diabetes"
+        ],
+        "medications": [
+          "insulin",
+          "amlodipine"
+        ],
+        "notes": "He already had a needle sample taken from his kidney and the lab report is complete. No family history of inherited kidney disease, no lupus or other autoimmune disease, no cancer. Happy to sign consent."
+      },
+      "expected_trial_ids": [
+        "NCT03865914"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_01",
+      "difficulty": "edge",
+      "patient": {
+        "age": 18,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Followed up in an outpatient clinic."
+      },
+      "expected_trial_ids": [
+        "NCT07591103"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_02",
+      "difficulty": "edge",
+      "patient": {
+        "age": 72,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes",
+          "fatty liver"
+        ],
+        "medications": [],
+        "notes": ""
+      },
+      "expected_trial_ids": [
+        "NCT05597709"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_03",
+      "difficulty": "edge",
+      "patient": {
+        "age": 65,
+        "sex": "female",
+        "conditions": [
+          "type 2 diabetes not controlled with diet and exercise"
+        ],
+        "medications": [],
+        "notes": "Diagnosed 2 years ago, no diabetes medication in the past 6 months. HbA1c 8.4%, BMI 31. No pancreatitis, no gallbladder disease, no thyroid cancer family history, no severe low blood sugar episodes. Normal liver tests and hemoglobin."
+      },
+      "expected_trial_ids": [
+        "NCT07109700"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_04",
+      "difficulty": "edge",
+      "patient": {
+        "age": 69,
+        "sex": "male",
+        "conditions": [
+          "newly diagnosed type 2 diabetes mellitus"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "Started anti-hyperglycemic treatment in 2023 right after diagnosis; no diabetes drugs before that. No coronary heart disease, stroke or peripheral artery disease. Has had a follow-up visit one year later."
+      },
+      "expected_trial_ids": [
+        "NCT07532863"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_05",
+      "difficulty": "edge",
+      "patient": {
+        "age": 64,
+        "sex": "female",
+        "conditions": [
+          "type 2 diabetes"
+        ],
+        "medications": [
+          "metformin"
+        ],
+        "notes": "HbA1c 7.4%, same medication for the past year. Exercises less than 60 minutes a week. No anemia, no peripheral vascular disease, no cardiovascular disease or musculoskeletal problems preventing exercise."
+      },
+      "expected_trial_ids": [
+        "NCT07676305"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_06",
+      "difficulty": "edge",
+      "patient": {
+        "age": 40,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes",
+          "diabetic peripheral neuropathy"
+        ],
+        "medications": [
+          "metformin",
+          "sitagliptin"
+        ],
+        "notes": "Diabetes for 3 years, stable medication for 6 months. No thyroid disease, autoimmune disease, peripheral arterial disease or cancer. Doesn't drink alcohol, takes no supplements."
+      },
+      "expected_trial_ids": [
+        "NCT07036796"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_07",
+      "difficulty": "edge",
+      "patient": {
+        "age": 59,
+        "sex": "female",
+        "conditions": [
+          "prediabetes"
+        ],
+        "medications": [],
+        "notes": "Fasting glucose 112 mg/dL, HbA1c 6.0%, BMI 29. No peanut allergy, non-smoker, not on diabetes drugs or antibiotics, no thyroid or heart disease. Not in a weight loss program."
+      },
+      "expected_trial_ids": [
+        "NCT06867198"
+      ]
+    },
+    {
+      "id": "ho_diabetes_edge_08",
+      "difficulty": "edge",
+      "patient": {
+        "age": 46,
+        "sex": "male",
+        "conditions": [
+          "type 2 diabetes",
+          "high blood pressure"
+        ],
+        "medications": [],
+        "notes": "Outpatient at Bagamoyo district hospital, Tanzania."
+      },
+      "expected_trial_ids": [
+        "NCT05881447"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_01",
+      "difficulty": "easy",
+      "patient": {
+        "age": 64,
+        "sex": "female",
+        "conditions": [
+          "metastatic ER-positive HER2-negative breast cancer",
+          "ESR1 mutation"
+        ],
+        "medications": [
+          "elacestrant"
+        ],
+        "notes": "Postmenopausal. ECOG 1. Disease progressed on first-line letrozole plus palbociclib (endocrine therapy + CDK4/6 inhibitor); this is her second-line treatment and she started elacestrant 1 week ago. No chemotherapy in the metastatic setting. Not in another interventional trial."
+      },
+      "expected_trial_ids": [
+        "NCT07563595"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_02",
+      "difficulty": "easy",
+      "patient": {
+        "age": 51,
+        "sex": "female",
+        "conditions": [
+          "metastatic breast cancer, ER-positive, PR-positive, HER2-negative"
+        ],
+        "medications": [
+          "letrozole",
+          "ribociclib"
+        ],
+        "notes": "Currently receiving first-line treatment for metastatic breast cancer with measurable disease. Archival primary tumor tissue available for molecular analysis, willing to give research blood samples. Treated at UNC-Chapel Hill. Well enough for standard chemotherapy if needed."
+      },
+      "expected_trial_ids": [
+        "NCT03769415"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_03",
+      "difficulty": "easy",
+      "patient": {
+        "age": 57,
+        "sex": "female",
+        "conditions": [
+          "ER-positive metastatic breast cancer",
+          "relapsed on adjuvant endocrine therapy"
+        ],
+        "medications": [],
+        "notes": "Progressed 8 months after finishing adjuvant anastrozole. No prior systemic therapy for metastatic disease. Measurable disease per RECIST 1.1. Tumor tissue is PIK3CA non-mutant with chromosome 8p loss on central testing. No diabetes, no brain metastases, not a candidate for chemotherapy (no visceral crisis)."
+      },
+      "expected_trial_ids": [
+        "NCT07405801"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_04",
+      "difficulty": "easy",
+      "patient": {
+        "age": 55,
+        "sex": "female",
+        "conditions": [
+          "oligometastatic breast cancer",
+          "recurrent breast cancer with 3 bone metastases"
+        ],
+        "medications": [
+          "letrozole",
+          "palbociclib"
+        ],
+        "notes": "PET-CT shows 3 metastases limited to bone. On first-line systemic treatment with stable disease on repeated scans. ECOG 1, life expectancy over 6 months. ER-positive, HER2-negative. No brain metastases, no pleural effusion. Candidate for stereotactic ablative radiotherapy (SABR)."
+      },
+      "expected_trial_ids": [
+        "NCT05377047"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_05",
+      "difficulty": "easy",
+      "patient": {
+        "age": 46,
+        "sex": "female",
+        "conditions": [
+          "HER2-positive breast cancer stage IIIA",
+          "residual invasive disease after neoadjuvant therapy"
+        ],
+        "medications": [
+          "trastuzumab"
+        ],
+        "notes": "Completed neoadjuvant chemotherapy with trastuzumab, then surgery showed residual invasive cancer in the axillary lymph nodes; clear margins. Still receiving adjuvant trastuzumab. ECOG 0, LVEF 60%, normal blood counts and liver and kidney function. Never received lapatinib, neratinib or pyrotinib. No heart disease. Using contraception."
+      },
+      "expected_trial_ids": [
+        "NCT04254263"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_06",
+      "difficulty": "easy",
+      "patient": {
+        "age": 62,
+        "sex": "female",
+        "conditions": [
+          "HR-positive HER2-negative advanced breast cancer"
+        ],
+        "medications": [
+          "anastrozole",
+          "abemaciclib"
+        ],
+        "notes": "On first-line aromatase inhibitor plus CDK4/6 inhibitor for 10 months with no disease progression. ESR1 mutation status never tested. Willing to give a blood sample for circulating tumor DNA testing every 3 months."
+      },
+      "expected_trial_ids": [
+        "NCT07701070"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_07",
+      "difficulty": "easy",
+      "patient": {
+        "age": 44,
+        "sex": "female",
+        "conditions": [
+          "metastatic triple-negative breast cancer"
+        ],
+        "medications": [],
+        "notes": "Unresectable, ER, PR and HER2 negative. No prior systemic therapy for metastatic disease; finished adjuvant chemotherapy 14 months before recurrence. ECOG 0, measurable disease by RECIST, adequate organ function. No brain metastases, no autoimmune disease, no interstitial lung disease, no prior PD-1 therapy."
+      },
+      "expected_trial_ids": [
+        "NCT07045311"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_easy_08",
+      "difficulty": "easy",
+      "patient": {
+        "age": 58,
+        "sex": "female",
+        "conditions": [
+          "metastatic triple-negative breast cancer",
+          "advanced solid tumor progressed on standard therapy"
+        ],
+        "medications": [],
+        "notes": "Progressed through all approved standard-of-care therapies. ECOG 1, measurable disease per RECIST 1.1. ANC 2.1, platelets 180, hemoglobin 10.5, normal liver tests, creatinine clearance 75, LVEF 58%. Weight 70 kg. Never received an MMAE-containing drug. Stable treated brain metastases, off steroids."
+      },
+      "expected_trial_ids": [
+        "NCT07190469"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_01",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 50,
+        "sex": "female",
+        "conditions": [
+          "cancer in the breast that her oncologist says needs chemo"
+        ],
+        "medications": [],
+        "notes": "Lives in France and is covered by the national health insurance. Understands the study information sheet and is happy to take part. No other cancer in the past 5 years."
+      },
+      "expected_trial_ids": [
+        "NCT04530890"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_02",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 53,
+        "sex": "female",
+        "conditions": [
+          "had breast cancer surgery 2 years ago",
+          "sudden waves of heat and sweating many times every day"
+        ],
+        "medications": [
+          "tamoxifen"
+        ],
+        "notes": "The heat flushes hit her 3-4 times a day, every day, for the last two months. Not on any hormone replacement and not trying anything else for the flushes. No chemo or radiation planned. Blood pressure normal, heart fine, kidneys and liver fine."
+      },
+      "expected_trial_ids": [
+        "NCT01530373"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_03",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 48,
+        "sex": "female",
+        "conditions": [
+          "early breast cancer of the HER2 type",
+          "heart pumping weaker since starting Herceptin"
+        ],
+        "medications": [
+          "trastuzumab",
+          "pertuzumab"
+        ],
+        "notes": "Getting the antibody drip after surgery. The heart scan showed the squeeze dropped to 50%, a bit short of breath on stairs. She isn't on any heart-protecting pills yet. Blood pressure 118/76. Not pregnant."
+      },
+      "expected_trial_ids": [
+        "NCT04680442"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_04",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 41,
+        "sex": "female",
+        "conditions": [
+          "carries the inherited BRCA2 gene fault that runs in her family"
+        ],
+        "medications": [],
+        "notes": "Her mother had ovarian cancer and her sister had breast cancer. She is thinking about keyhole surgery to remove her tubes and ovaries to lower her risk. She has never had cancer herself and has not had major belly surgery. Happy to fill in questionnaires about mood and quality of life and to be followed up for years."
+      },
+      "expected_trial_ids": [
+        "NCT07532434"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_05",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 52,
+        "sex": "female",
+        "conditions": [
+          "had the lump taken out of her breast, cancer had not spread",
+          "about to start radiation to the breast"
+        ],
+        "medications": [],
+        "notes": "Worried about the skin getting red and burnt from the radiation. Never had radiation before. Finished chemo a month ago. Blood counts and liver and kidney tests normal. Went through the change years ago. No nerve tingling in hands or feet, no blood clots ever, no lupus."
+      },
+      "expected_trial_ids": [
+        "NCT07933653"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_06",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 47,
+        "sex": "female",
+        "conditions": [
+          "finished surgery, chemo and radiation for breast cancer that had not spread",
+          "started the daily hormone tablet 6 weeks ago"
+        ],
+        "medications": [
+          "tamoxifen"
+        ],
+        "notes": "Hasn't done any regular exercise in the past year, mostly sits at a desk. Feels well and could join supervised workouts. Uses a smartphone app daily. No heart problems, no lung disease, no antibiotics or probiotics recently. Hemoglobin 12.5."
+      },
+      "expected_trial_ids": [
+        "NCT07893327"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_tricky_07",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 39,
+        "sex": "female",
+        "conditions": [
+          "breast cancer",
+          "having the breast removed with rebuilding started in the same operation"
+        ],
+        "medications": [],
+        "notes": "Surgeons at Memorial Sloan Kettering plan to place a temporary implant that gets slowly filled, sitting on top of the chest muscle. BMI 26. Quit vaping 3 months ago. Sugar levels normal, no bone disease, no allergy to the antibiotics vancomycin or gentamicin. Not pregnant."
+      },
+      "expected_trial_ids": [
+        "NCT07220967"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_01",
+      "difficulty": "edge",
+      "patient": {
+        "age": 66,
+        "sex": "male",
+        "conditions": [
+          "hormone receptor-positive HER2-negative breast cancer"
+        ],
+        "medications": [],
+        "notes": "Male breast cancer, stage II, not metastatic. Has an evaluable lesion. ECOG 0, adequate organ function. Planned neoadjuvant treatment before surgery."
+      },
+      "expected_trial_ids": [
+        "NCT07396324"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_02",
+      "difficulty": "edge",
+      "patient": {
+        "age": 60,
+        "sex": "female",
+        "conditions": [
+          "breast cancer"
+        ],
+        "medications": [],
+        "notes": "Scheduled for modified radical mastectomy with axillary dissection. ASA class II, BMI 28."
+      },
+      "expected_trial_ids": [
+        "NCT07390448"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_03",
+      "difficulty": "edge",
+      "patient": {
+        "age": 75,
+        "sex": "female",
+        "conditions": [
+          "HR-positive HER2-positive breast cancer stage II"
+        ],
+        "medications": [],
+        "notes": "Treatment-naive, postmenopausal. ECOG 1, LVEF 62%, normal blood counts and organ function. No heart disease. Planned neoadjuvant therapy."
+      },
+      "expected_trial_ids": [
+        "NCT05638594"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_04",
+      "difficulty": "edge",
+      "patient": {
+        "age": 80,
+        "sex": "female",
+        "conditions": [
+          "de novo metastatic breast cancer"
+        ],
+        "medications": [],
+        "notes": "Primary breast tumor can be fully removed by surgery. In good physical condition."
+      },
+      "expected_trial_ids": [
+        "NCT05334459"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_05",
+      "difficulty": "edge",
+      "patient": {
+        "age": 19,
+        "sex": "female",
+        "conditions": [
+          "stage III breast cancer"
+        ],
+        "medications": [],
+        "notes": "After mastectomy; radiation to the chest wall and regional lymph nodes recommended. No distant metastases, ECOG 0, not pregnant, no BRCA mutation."
+      },
+      "expected_trial_ids": [
+        "NCT05856773"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_06",
+      "difficulty": "edge",
+      "patient": {
+        "age": 52,
+        "sex": "female",
+        "conditions": [
+          "recurrent triple-negative breast cancer"
+        ],
+        "medications": [],
+        "notes": "Planned to start SKB264 (sacituzumab tirumotecan). One prior line of treatment for metastatic disease."
+      },
+      "expected_trial_ids": [
+        "NCT06993506"
+      ]
+    },
+    {
+      "id": "ho_breastcancer_edge_07",
+      "difficulty": "edge",
+      "patient": {
+        "age": 65,
+        "sex": "female",
+        "conditions": [
+          "breast cancer survivor, stage II",
+          "high blood pressure",
+          "type 2 diabetes",
+          "osteoarthritis"
+        ],
+        "medications": [],
+        "notes": "Finished breast cancer treatment 3 years ago, not on active cancer therapy. Speaks English."
+      },
+      "expected_trial_ids": [
+        "NCT06478589"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_01",
+      "difficulty": "easy",
+      "patient": {
+        "age": 9,
+        "sex": "male",
+        "conditions": [
+          "poorly controlled asthma"
+        ],
+        "medications": [
+          "albuterol inhaler",
+          "fluticasone inhaler"
+        ],
+        "notes": "Physician-diagnosed asthma with asthma symptoms on 6 days and rescue inhaler use on 5 days in the past two weeks; one ER visit for asthma last year. Lives with his family in the South Park neighborhood of Seattle, stable housing."
+      },
+      "expected_trial_ids": [
+        "NCT06552013"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_02",
+      "difficulty": "easy",
+      "patient": {
+        "age": 11,
+        "sex": "female",
+        "conditions": [
+          "pediatric asthma diagnosed per GINA guidelines"
+        ],
+        "medications": [
+          "budesonide/formoterol inhaler"
+        ],
+        "notes": "Patient at the children's department of Medisch Spectrum Twente. Nighttime wheezing and exercise-triggered cough; spirometry showed positive bronchodilator responsiveness (FEV1 increase 15%). Family speaks Dutch."
+      },
+      "expected_trial_ids": [
+        "NCT06278662"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_03",
+      "difficulty": "easy",
+      "patient": {
+        "age": 7,
+        "sex": "male",
+        "conditions": [
+          "acute asthma exacerbation, moderate-severe"
+        ],
+        "medications": [
+          "salbutamol",
+          "ipratropium"
+        ],
+        "notes": "In the emergency department, still PRAM score 6 after 3 treatments of inhaled salbutamol and ipratropium. No IV magnesium before arrival, no need for high-flow or ventilation. No chronic heart, lung, kidney or neurologic disease. Parents speak English and have a phone for follow-up."
+      },
+      "expected_trial_ids": [
+        "NCT06785272"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_04",
+      "difficulty": "easy",
+      "patient": {
+        "age": 42,
+        "sex": "female",
+        "conditions": [
+          "asthma",
+          "obesity"
+        ],
+        "medications": [
+          "fluticasone/salmeterol inhaler"
+        ],
+        "notes": "BMI 34. Asthma diagnosed 10 years ago; FEV1 72% predicted with 14% bronchodilator response to albuterol. On a stable dose of inhaled corticosteroid plus LABA for over 3 months. No respiratory infection, oral steroid burst, ER visit or hospitalization in the past 6 weeks; one exacerbation last year. Never smoked. Uses contraception."
+      },
+      "expected_trial_ids": [
+        "NCT03762395"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_05",
+      "difficulty": "easy",
+      "patient": {
+        "age": 38,
+        "sex": "female",
+        "conditions": [
+          "uncontrolled asthma (ACQ 2.1)"
+        ],
+        "medications": [
+          "budesonide/formoterol",
+          "montelukast"
+        ],
+        "notes": "Asthma diagnosed per GINA, followed in the pulmonology outpatient clinic at the University of Sao Paulo General Hospital for over 2 years, on optimized medication, clinically stable for the last 2 months. Physically inactive, does no regular exercise. Never smoked, not pregnant."
+      },
+      "expected_trial_ids": [
+        "NCT05364632"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_06",
+      "difficulty": "easy",
+      "patient": {
+        "age": 31,
+        "sex": "male",
+        "conditions": [
+          "asthma exacerbation"
+        ],
+        "medications": [
+          "albuterol"
+        ],
+        "notes": "Presented to the emergency department with an asthma exacerbation and is being discharged with a primary diagnosis of asthma exacerbation; systemic corticosteroids were started during the ED visit. Was not on steroids before arrival. No heart failure or diabetes. Speaks Spanish."
+      },
+      "expected_trial_ids": [
+        "NCT07228052"
+      ]
+    },
+    {
+      "id": "ho_asthma_easy_07",
+      "difficulty": "easy",
+      "patient": {
+        "age": 50,
+        "sex": "female",
+        "conditions": [
+          "moderate to severe asthma, uncontrolled"
+        ],
+        "medications": [
+          "high-dose fluticasone/vilanterol",
+          "tiotropium"
+        ],
+        "notes": "Asthma medications unchanged for the past 6 months: high-dose inhaled corticosteroid plus an additional controller. Bronchodilator reversibility documented. Never on an asthma biologic. No COPD, never smoked, no cancer history, blood pressure controlled. Not in another interventional trial."
+      },
+      "expected_trial_ids": [
+        "NCT06385236"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_01",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 26,
+        "sex": "female",
+        "conditions": [
+          "brought into the ER with a sudden bad wheezing attack, can barely finish a sentence"
+        ],
+        "medications": [
+          "blue reliever puffer"
+        ],
+        "notes": "The ER doctor said it's a flare-up of her chest condition. Otherwise healthy, no other serious illnesses. Agrees to take part."
+      },
+      "expected_trial_ids": [
+        "NCT06691971"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_02",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 58,
+        "sex": "male",
+        "conditions": [
+          "coughing and short of breath for months, doctor wonders if it's a smoker's lung or an allergic chest"
+        ],
+        "medications": [],
+        "notes": "His GP has sent him for breathing tests to figure out which one it is. He is feeling okay day-to-day, not acutely ill, and breathes fine through his mouth."
+      },
+      "expected_trial_ids": [
+        "NCT07253883"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_03",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 62,
+        "sex": "female",
+        "conditions": [
+          "gets out of breath easily because of a long-term chest condition with wheezing"
+        ],
+        "medications": [
+          "steroid inhaler"
+        ],
+        "notes": "Her lung doctor has cleared her and referred her to a supervised breathing-and-exercise program for her lungs. Heart rhythm normal, blood pressure controlled, no recent blood clot in the lungs."
+      },
+      "expected_trial_ids": [
+        "NCT06772922"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_04",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 45,
+        "sex": "male",
+        "conditions": [
+          "wheezy chest that keeps flaring up",
+          "blocked nose with fleshy growths inside, lost his sense of smell"
+        ],
+        "medications": [
+          "steroid tablets course last spring",
+          "nose spray"
+        ],
+        "notes": "Both the chest and nose symptoms stay bad despite treatment; questionnaires show poor control. Lives in France and reads French. Not under legal guardianship."
+      },
+      "expected_trial_ids": [
+        "NCT07134686"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_05",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 8,
+        "sex": "female",
+        "conditions": [
+          "struggling to breathe, wheezing, pulling in at the ribs"
+        ],
+        "medications": [
+          "reliever inhaler"
+        ],
+        "notes": "Taken to the children's ER during a chest attack; staff scored her breathing difficulty as middle-level, not the worst. No other long-term illness, no heart or lung problems besides this. Her parents speak English."
+      },
+      "expected_trial_ids": [
+        "NCT06137040"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_06",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 10,
+        "sex": "male",
+        "conditions": [
+          "nagging cough at night and tight chest when playing football"
+        ],
+        "medications": [],
+        "notes": "First time being seen at a children's lung clinic for these breathing complaints. No other long-term illness, no heart, genetic or nerve problems."
+      },
+      "expected_trial_ids": [
+        "NCT06201494"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_07",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 3,
+        "sex": "female",
+        "conditions": [
+          "cough and breathing fast, chest working hard"
+        ],
+        "medications": [],
+        "notes": "Brought to the emergency room by her parents; the nurse noted she was using extra effort to breathe. Possible chest infection."
+      },
+      "expected_trial_ids": [
+        "NCT06788093"
+      ]
+    },
+    {
+      "id": "ho_asthma_tricky_08",
+      "difficulty": "tricky",
+      "patient": {
+        "age": 6,
+        "sex": "male",
+        "conditions": [
+          "wheezing that isn't well kept in check, uses his puffer a lot"
+        ],
+        "medications": [
+          "reliever inhaler"
+        ],
+        "notes": "Lives in San Juan, Puerto Rico. No other complicated health problems."
+      },
+      "expected_trial_ids": [
+        "NCT05999032"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_01",
+      "difficulty": "edge",
+      "patient": {
+        "age": 1,
+        "sex": "male",
+        "conditions": [
+          "lower respiratory tract infection",
+          "bronchiolitis with wheezing"
+        ],
+        "medications": [],
+        "notes": "Fast breathing and retractions. Born at term, weight 10 kg."
+      },
+      "expected_trial_ids": [
+        "NCT07381790"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_02",
+      "difficulty": "edge",
+      "patient": {
+        "age": 2,
+        "sex": "female",
+        "conditions": [
+          "asthma diagnosed by a pediatrician"
+        ],
+        "medications": [],
+        "notes": "Born at term. No oral steroids or antibiotics in the past 2 weeks."
+      },
+      "expected_trial_ids": [
+        "NCT05192499"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_03",
+      "difficulty": "edge",
+      "patient": {
+        "age": 79,
+        "sex": "male",
+        "conditions": [
+          "severe asthma, uncontrolled despite high-dose ICS plus LABA"
+        ],
+        "medications": [
+          "high-dose budesonide/formoterol"
+        ],
+        "notes": "Asthma for 20 years. No bronchiectasis or tuberculosis, no recent surgery or heart attack, no biologics or macrolides recently, not on a LAMA."
+      },
+      "expected_trial_ids": [
+        "NCT07136025"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_04",
+      "difficulty": "edge",
+      "patient": {
+        "age": 12,
+        "sex": "female",
+        "conditions": [
+          "asthma",
+          "allergic rhinitis"
+        ],
+        "medications": [],
+        "notes": "Wheezing in the past 12 months. Family reads French."
+      },
+      "expected_trial_ids": [
+        "NCT07402200"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_05",
+      "difficulty": "edge",
+      "patient": {
+        "age": 74,
+        "sex": "male",
+        "conditions": [
+          "asthma-COPD overlap syndrome"
+        ],
+        "medications": [],
+        "notes": "Stable, no exacerbation in the past month. Not severe asthma or severe COPD. Nijmegen questionnaire score 27."
+      },
+      "expected_trial_ids": [
+        "NCT07185178"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_06",
+      "difficulty": "edge",
+      "patient": {
+        "age": 80,
+        "sex": "female",
+        "conditions": [
+          "mild asthma"
+        ],
+        "medications": [
+          "salbutamol MDI"
+        ],
+        "notes": ""
+      },
+      "expected_trial_ids": [
+        "NCT06816342"
+      ]
+    },
+    {
+      "id": "ho_asthma_edge_07",
+      "difficulty": "edge",
+      "patient": {
+        "age": 10,
+        "sex": "male",
+        "conditions": [
+          "moderate persistent asthma",
+          "autism spectrum disorder"
+        ],
+        "medications": [
+          "Flovent HFA"
+        ],
+        "notes": "Mild intellectual disability. Parent has a smartphone. English-speaking family."
+      },
+      "expected_trial_ids": [
+        "NCT07746921"
+      ]
+    }
+  ]
+}
