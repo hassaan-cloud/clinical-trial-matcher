@@ -23,6 +23,13 @@ re-run for it since that code no longer exists (reverted).
 | 4 (try 1) | ❌ **REJECTED.** Cross-encoder re-rank of top 50, `cross-encoder/ms-marco-MiniLM-L6-v2` (general-purpose, MS MARCO web-search-trained) | 0.150 | 0.325 | 0.592 | 0.100/0.175/0.675 | 0.100/0.300/0.400 | 0.250/0.500/0.700 |
 | 4 (try 2) | ✅ **KEPT.** Cross-encoder re-rank of top 50, `ncbi/MedCPT-Cross-Encoder` (biomedical, PubMed-query-trained) | **0.342** | **0.450** | 0.592 | 0.425/0.550/0.675 | 0.200/0.300/0.400 | 0.400/0.500/0.700 |
 
+**Held-out check (final pipeline, run once — see "Held-out test set" at the end):**
+
+| Set | Cases | recall@5 | recall@20 | recall@50 | easy @5/@20/@50 | tricky @5/@20/@50 | edge @5/@20/@50 |
+|---|---|---|---|---|---|---|---|
+| Dev set (above, Step 4 try 2) | 30 | 0.342 | 0.450 | 0.592 | 0.425/0.550/0.675 | 0.200/0.300/0.400 | 0.400/0.500/0.700 |
+| **Held-out set** | **66** | **0.394** | **0.545** | **0.667** | 0.455/0.500/0.545 | 0.364/0.591/0.818 | 0.364/0.545/0.636 |
+
 ## Step 1 notes
 
 **What changed:** `build_index.py` now also stores `minimum_age_years` /
@@ -544,3 +551,68 @@ merge's 2x base call volume, is real and visible: ~5-6 min for a single
 uncached 20-trial search is roughly double what pre-double-call searches
 took earlier in this session even before accounting for today's extra
 503 pressure.
+
+## Held-out test set — final pipeline, run once
+
+**Why:** every change above was kept or reverted based on the 30 dev cases,
+so the dev numbers are slightly optimistic: the pipeline was tuned to them.
+A held-out set is a fresh exam the pipeline has never been tuned on. It
+answers "does this generalize, or did we just fit 30 cases?"
+
+**How it was built** (`eval/test_cases_heldout.json`, 66 cases):
+- Source trials picked by a **seeded random sample**
+  (`eval/sample_heldout_trials.py`, seed 20261217), not hand-picked:
+  22 per condition, none overlapping the dev set's trials, skipping
+  healthy-volunteer studies and criteria text under 300 or over 3,500
+  characters.
+- One patient written per trial, same method as the dev set: meets every
+  inclusion rule, no exclusion rule, inside the age/sex limits.
+  22 easy / 22 tricky / 22 edge (edge = age at a limit, or sparse details).
+  Every case has exactly one expected trial.
+- An automatic check confirmed all 66 patients pass their trial's age/sex
+  limits and that no trial overlaps the dev set.
+- The case file was **committed before the first run** (commit `da05c71`),
+  so git history shows the cases weren't adjusted after seeing results.
+- Run exactly once with the final pipeline (Step 1a retrieval + age/sex
+  filter + MedCPT re-rank). No code was changed after the run.
+
+**Per condition:**
+
+| Condition | recall@5 | recall@20 | recall@50 |
+|---|---|---|---|
+| Type 2 diabetes | 0.318 | 0.545 | 0.636 |
+| Breast cancer | 0.500 | 0.545 | 0.545 |
+| Asthma | 0.364 | 0.545 | 0.818 |
+
+**Read:**
+- **No sign of overfitting.** Held-out recall@20 (0.545) is a bit *above*
+  dev (0.450), not below. That's within noise: with 66 single-answer cases
+  the 95% margin on recall@20 is about ±0.12, and the dev set's is wider
+  still. The honest claim is "the held-out numbers match the dev numbers
+  within noise", not "the system got better".
+- **The bottleneck is still first-stage retrieval, confirmed on new data.**
+  All 22 cases that missed the top 50 entirely were diagnosed: every target
+  trial **passed** the age/sex filter, and the embedding search ranked it
+  between 56th and 2,407th (21 of 22 were between 56th and 562nd). The cross-encoder
+  only re-orders the top 50, so it can't rescue these. This is the same
+  recall@50 ceiling found on the dev set (Step 1a). A better first-stage
+  retriever is the next real lever (the optional MedCPT retriever experiment).
+- **Breast cancer has the hardest first stage** (recall@50 = 0.545): it's
+  ~2/3 of the index (2,444 of 3,703 trials), so a metastatic HR+ patient
+  competes with hundreds of near-identical trials. Many of those would likely
+  also accept the patient, so part of this "miss" is an incomplete answer key
+  (each case lists only its source trial), the same effect found in the
+  Step 1 diagnosis. Recall here is a lower bound.
+- **Easy scored below tricky at @20/@50**, the reverse of what you'd expect.
+  Not proven, but one plausible cause: the easy patients have long notes full
+  of negations ("no pancreatitis, no heart failure, not on GLP-1"). Embeddings
+  don't understand "no", so those words pull the patient toward trials *about*
+  those conditions. Worth testing with the dev set, not by tuning on this one.
+- One extreme miss, `ho_breastcancer_tricky_01` (rank 2,407): a vague patient
+  ("cancer in the breast that needs chemo", France) against a trial covering
+  digestive, gynecologic and breast cancers. The summary-only embedding barely
+  links them.
+
+**Rule from here on:** this set stays held out. Use the dev set for any
+further changes. Re-run the held-out set only once more, at the very end,
+if the retrieval code changes.
