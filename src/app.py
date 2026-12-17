@@ -94,6 +94,9 @@ def run_pipeline(patient: Patient, run_input_check: bool) -> dict:
         # — never show a raw traceback for a background infrastructure hiccup.
         progress_bar.empty()
         st.error(f"⚠️ Something went wrong while finding trials ({e}). Please try again.")
+        # The error above already tells the user; don't also flag it as an
+        # interrupted search on their next click.
+        st.session_state.pop("search_in_progress", None)
         st.stop()
 
     progress_bar.empty()
@@ -134,6 +137,27 @@ with st.form("patient_form"):
 
     submitted = st.form_submit_button("Find matching trials")
 
+# A search takes minutes. If the connection drops or the app reruns while one is
+# running, Streamlit stops the script mid-search and the next run starts fresh.
+# "search_in_progress" is set before a search and cleared only once it finishes,
+# so still finding it set here (without a new submit) means the last search was
+# cut off. Without this, the page would silently keep showing the PREVIOUS
+# patient's results under the new patient's form.
+interrupted = st.session_state.pop("search_in_progress", None)
+if interrupted and not submitted:
+    if interrupted == "followup":
+        st.warning(
+            "⚠️ Re-running with your answers didn't finish (the connection to the app "
+            "may have dropped). The results below are from **before** your answers. "
+            "Please submit them again."
+        )
+    else:
+        st.warning(
+            "⚠️ Your last search didn't finish (the connection to the app may have "
+            "dropped while it was running; searches can take several minutes). "
+            "Please click **Find matching trials** again."
+        )
+
 if submitted:
     raw_patient = Patient(
         age=age,
@@ -142,7 +166,12 @@ if submitted:
         medications=[m.strip() for m in medications.split(",") if m.strip()],
         notes=notes,
     )
+    # Drop the previous patient's results right away, so they can never be
+    # shown under this new patient, not even while this search is running.
+    st.session_state.pop("result", None)
+    st.session_state.search_in_progress = "new"
     st.session_state.result = run_pipeline(raw_patient, run_input_check=True)
+    del st.session_state["search_in_progress"]
 
 if "result" in st.session_state:
     result = st.session_state.result
@@ -254,5 +283,9 @@ if "result" in st.session_state:
                     medications=base_patient.medications,
                     notes=(base_patient.notes + "\n" + qa_block).strip(),
                 )
+                # Same patient, so keep the current results visible if this gets
+                # cut off; the warning at the top says they predate the answers.
+                st.session_state.search_in_progress = "followup"
                 st.session_state.result = run_pipeline(augmented_patient, run_input_check=False)
+                del st.session_state["search_in_progress"]
                 st.rerun()
